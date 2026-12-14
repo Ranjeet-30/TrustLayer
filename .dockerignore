@@ -1,0 +1,9 @@
+**
+!apps/
+!apps/web-react/
+!apps/web-react/dist/
+!apps/web-react/dist/**
+**/.env*
+**/*.map
+**/*.pem
+**/*.key

@@ -1,0 +1,12 @@
+# Local example only. Copy the web build into /srv/trustlayer/web.
+# For public deployment configure TLS, authentication and rate limits.
+server {
+    listen 127.0.0.1:8080;
+    root /srv/trustlayer/web;
+    autoindex off;
+    client_max_body_size 100m;
+    location ~ (^|/)\. { return 404; }
+    location ~* \.(map|sql|py|pem|key|onnx|log|bak)$ { return 404; }
+    location /api/ { proxy_pass http://127.0.0.1:8000; }
+    location / { try_files $uri $uri/ /index.html; }
+}

@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TrustLayer — Media and PDF detection</title>
+    <link rel="icon" href="assets/images/icon.svg" />
+    <link rel="stylesheet" href="assets/styles/style.css?v=37" />
+  </head>
+  <body>
+    <svg aria-hidden="true" style="display: none">
+      <symbol id="i-pdf" viewBox="0 0 24 24">
+        <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6M9 16h4" />
+      </symbol>
+      <symbol id="i-image" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <circle cx="9" cy="9" r="1.6" />
+        <path d="m4 19 5-5 3 3 5-6 4 4" />
+      </symbol>
+      <symbol id="i-video" viewBox="0 0 24 24">
+        <rect x="2" y="5" width="20" height="14" rx="3" />
+        <path d="m10 9 5 3-5 3Z" />
+      </symbol>
+      <symbol id="i-live" viewBox="0 0 24 24">
+        <rect x="2" y="6" width="13" height="12" rx="2" />
+        <path d="m15 10 7-4v12l-7-4" />
+      </symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24">
+        <path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M2 12h20" />
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="5" y="10" width="14" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap row">
+        <a href="#home" class="brand"
+          ><img src="assets/images/icon.svg" alt="" />TrustLayer</a
+        >
+        <nav id="nav">
+          <a href="#image" id="scanLink">Scan tools</a>
+          <details class="toolDrop">
+            <summary aria-label="All detectors"></summary>
+            <div>
+              <a href="#image">AI image detector</a
+              ><a href="#deepfake">Deepfake detector</a
+              ><a href="#pdf">PDF document detector</a
+              ><a href="#live">Live camera</a>
+            </div>
+          </details>
+          <a href="#industries">Industries</a><a href="#platform">Platform</a>
+          <details>
+            <summary>Resources</summary>
+            <div>
+              <a href="#solutions">Use cases</a
+              ><a href="#library">Case gallery</a
+              ><a href="#guide">How it works</a
+              ><a href="#faq">FAQ and privacy</a>
+            </div>
+          </details>
+          <div id="mobileActions"></div>
+        </nav>
+        <div id="access">
+          <button id="historyBtn" class="outline">
+            <svg viewBox="0 0 24 24"><use href="#i-clock" /></svg>History<span
+              id="badge"
+              hidden
+            ></span>
+          </button>
+          <label class="language"
+            ><svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <ellipse cx="12" cy="12" rx="4" ry="9" />
+              <path d="M3 12h18" /></svg
+            ><select aria-label="Language" id="language">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="mr">मराठी</option>
+            </select></label
+          >
+          <div id="accountButtons">
+            <button id="demo">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="m10 8 6 4-6 4z" fill="currentColor" /></svg
+              >Video demo</button
+            ><button id="signin" class="primary">Sign in</button>
+          </div>
+        </div>
+        <button id="menu" aria-label="Toggle navigation" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <div id="waves" aria-hidden="true"><canvas id="field"></canvas></div>
+      <div id="home" class="wrap">
+        <div class="lead">
+          <div class="chips">
+            <a href="#image">AI image detection</a
+            ><a href="#pdf">PDF detection</a
+            ><a href="#deepfake">Deepfake detection</a
+            ><a href="#live">Live camera</a>
+          </div>
+          <h1>
+            Check the evidence<br />
+            <em>before you trust it.</em>
+          </h1>
+          <p>
+            Spot signs of AI manipulation in images and videos. Check PDF
+            invoices for inconsistent totals, annotations and changes to file
+            metadata.
+          </p>
+          <div class="actions">
+            <a class="primary" href="#image"
+              ><svg viewBox="0 0 24 24"><use href="#i-image" /></svg>Analyze an
+              image</a
+            ><a class="primary" href="#pdf"
+              ><svg viewBox="0 0 24 24"><use href="#i-pdf" /></svg>Check a
+              PDF</a
+            ><a class="outline" href="#deepfake">Review a video</a>
+          </div>
+          <div class="privacy">
+            <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Your files stay
+            in your browser
+          </div>
+        </div>
+        <div class="case">
+          <a id="runReceipt" href="#image" aria-label="Open AI image detector"
+            ><div class="row">
+              <b>Expense receipt</b><span>Analyzed in seconds</span>
+            </div>
+            <div class="shot">
+              <img
+                src="assets/images/receipt.webp"
+                alt="Shop receipt for pineapple juice"
+              /><img
+                src="assets/images/reference.webp"
+                alt="TruthScan reference heatmap on the same receipt"
+              /><i></i>
+            </div>
+            <div class="facts">
+              <div>Source <strong>Nano Banana</strong></div>
+              <div>Metadata <strong>AI metadata present</strong></div>
+              <div>Indicator <strong>Inconsistent textures</strong></div>
+            </div>
+            <div class="outcome">
+              <b>Synthetic</b><span>Confidence <strong>High</strong></span>
+            </div>
+          </a>
+          <div class="credit">
+            <a href="https://truthscan.com/">TruthScan example</a
+            ><button id="replay">Pause ⏸</button>
+          </div>
+        </div>
+      </div>
+      <section id="industries">
+        <div class="wrap">
+          <div class="eyebrow">Industries</div>
+          <h2>Where fake images and forged documents cost the most</h2>
+          <div class="industryGrid">
+            <div id="sectors"></div>
+            <div class="evidence">
+              <img id="evidencePic" src="assets/images/1.webp" alt="" />
+              <div>
+                <span id="evidenceTitle"></span
+                ><button id="tryCase">Scan this photo →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="platform">
+        <div class="wrap">
+          <div class="eyebrow">The platform</div>
+          <h2>One platform. Three ways to scan.</h2>
+          <p>
+            Two engines power image, video and PDF checks. Video and live camera
+            scans use the image model on individual frames.
+          </p>
+          <div class="engines">
+            <a href="#image"
+              ><svg viewBox="0 0 24 24"><use href="#i-image" /></svg
+              ><small>Photo analysis</small>
+              <h3>AI image detection</h3>
+              <p>
+                Check a photo for AI generation, explore the texture map and
+                compare it with the original.
+              </p>
+              <strong>Analyze an image →</strong></a
+            ><a href="#deepfake"
+              ><svg viewBox="0 0 24 24"><use href="#i-video" /></svg
+              ><small>Images & video</small>
+              <h3>Deepfake detection</h3>
+              <p>Check a portrait or inspect up to 20 frames from a video.</p>
+              <strong>Check for deepfakes →</strong></a
+            ><a href="#pdf"
+              ><svg viewBox="0 0 24 24"><use href="#i-pdf" /></svg
+              ><small>Document analysis</small>
+              <h3>PDF document analysis</h3>
+              <p>
+                Review metadata, annotations and invoice calculations. Jump to a
+                flagged page to see the amount in context.
+              </p>
+              <strong>Inspect a PDF →</strong></a
+            >
+          </div>
+          <a class="liveLink" href="#live">Open camera tools</a>
+        </div>
+      </section>
+      <section id="solutions" class="wrap">
+        <div class="eyebrow">Use cases</div>
+        <h2>What are you checking?</h2>
+        <div class="tiles">
+          <a href="#image"
+            ><svg viewBox="0 0 24 24"><use href="#i-image" /></svg
+            ><b>Photos & listings</b>
+            <p>Review a product photo or social post for synthetic imagery.</p>
+            <strong>Analyze an image</strong></a
+          >
+          <a href="#pdf"
+            ><svg viewBox="0 0 24 24"><use href="#i-pdf" /></svg
+            ><b>Invoices & receipts</b>
+            <p>Check simple invoice totals and inspect PDF pages for markup.</p>
+            <strong>Inspect a PDF</strong></a
+          >
+          <a href="#deepfake"
+            ><svg viewBox="0 0 24 24"><use href="#i-video" /></svg
+            ><b>Video footage</b>
+            <p>Explore the score timeline and jump to individual frames.</p>
+            <strong>Review a video</strong></a
+          >
+          <a href="#live"
+            ><svg viewBox="0 0 24 24"><use href="#i-live" /></svg
+            ><b>Live camera</b>
+            <p>
+              See how the model responds to a live feed without recording it.
+            </p>
+            <strong>Open camera tools</strong></a
+          >
+        </div>
+      </section>
+      <section class="wrap" id="scanner" hidden>
+        <div id="landing" class="split">
+          <div class="tools">
+            <div class="introTool">
+              <div class="eyebrow">
+                <svg viewBox="0 0 24 24"><use href="#i-scan" /></svg
+                ><span id="toolTag">Media forensics</span>
+              </div>
+              <h1 id="toolTitle">Media scanner</h1>
+              <p id="toolIntro">
+                Check photos, videos, and live camera frames for signs of AI
+                generation or manipulation.
+              </p>
+              <div id="detActions">
+                <button class="primary" id="startFile">
+                  Start free analysis →</button
+                ><a href="#insights">How it works</a>
+              </div>
+              <div id="quickFacts"></div>
+            </div>
+            <div class="dock">
+              <div class="modes" role="group" aria-label="Scan mode">
+                <button data-mode="image" aria-pressed="true">
+                  <svg viewBox="0 0 24 24"><use href="#i-image" /></svg>Image
+                </button>
+                <button data-mode="video" aria-pressed="false">
+                  <svg viewBox="0 0 24 24"><use href="#i-video" /></svg>Video
+                </button>
+                <button data-mode="pdf" aria-pressed="false">
+                  <svg viewBox="0 0 24 24"><use href="#i-pdf" /></svg
+                  >PDF</button
+                ><button data-mode="live" aria-pressed="false">
+                  <svg viewBox="0 0 24 24"><use href="#i-live" /></svg>Live
+                  camera
+                </button>
+              </div>
+              <div id="deepInput" hidden>
+                <div class="analysisTabs">
+                  <button data-deep="deepfake">Video</button
+                  ><button data-deep="deep-image">Image</button>
+                </div>
+                <button id="tryDeep">
+                  <video
+                    muted
+                    playsinline
+                    preload="metadata"
+                    src="examples/portrait.mp4#t=0.1"
+                  ></video
+                  ><img hidden alt="" src="examples/fake_face_swap.jpg" /><span
+                    >Scan example ↗</span
+                  ></button
+                ><small
+                  >Examples from
+                  <a href="https://truthscan.com/deepfake-detector"
+                    >TruthScan</a
+                  ></small
+                >
+              </div>
+              <div id="imageTools">
+                <div class="analysisTabs">
+                  <button data-input="one" aria-pressed="true">
+                    Basic Analysis</button
+                  ><button data-input="url" aria-pressed="false">
+                    Paste URL</button
+                  ><button data-input="bulk" aria-pressed="false">
+                    Bulk Analysis
+                  </button>
+                </div>
+                <div id="thumbs"></div>
+                <small id="sampleCredit"
+                  >Example photos from
+                  <a href="https://truthscan.com/ai-image-detector"
+                    >TruthScan</a
+                  ></small
+                >
+                <form id="urlForm" hidden>
+                  <label for="photoURL">Direct image URL</label
+                  ><input
+                    id="photoURL"
+                    type="url"
+                    placeholder="https://…"
+                    required
+                  /><button class="primary">Analyze an image</button
+                  ><small
+                    >Only public HTTPS images that allow browser access. The
+                    image host receives your request.</small
+                  >
+                </form>
+              </div>
+              <div id="drop">
+                <svg class="cloud" viewBox="0 0 40 40">
+                  <path
+                    d="M10 29a8 8 0 0 1-1-16A12 12 0 0 1 32 16a7 7 0 0 1-1 14M20 34V17m-6 6 6-6 6 6"
+                  />
+                </svg>
+                <strong id="prompt">Drop an image here</strong>
+                <small id="formats">JPG, PNG or WebP · Up to 100 MB</small>
+                <button class="primary" id="choose">Choose image</button>
+                <input
+                  type="file"
+                  hidden
+                  id="file"
+                  accept="image/png,image/jpeg,image/webp"
+                />
+              </div>
+              <div id="pdfCases" hidden>
+                <small>Try a fictional document</small>
+                <div id="pdfThumbs"></div>
+              </div>
+              <small id="inputNote" role="status"></small>
+              <div class="privacy">
+                <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Files stay
+                on your device <button id="privacy">Learn more</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="work" class="split" hidden>
+          <div>
+            <div class="preview">
+              <div id="paperView" hidden></div>
+              <img hidden alt="Selected media" id="photo" /><video
+                muted
+                playsinline
+                hidden
+                id="movie"
+              ></video
+              ><span class="empty">Preparing media…</span>
+              <div class="beam"></div>
+            </div>
+            <div id="pager" hidden>
+              <button id="earlier">Previous</button><span id="pageLabel"></span
+              ><button id="later">Next</button>
+            </div>
+            <div id="layers" hidden>
+              <div class="actions">
+                <button id="original">Original</button
+                ><button id="heat">Texture map</button
+                ><button id="diff">Compare original</button
+                ><input
+                  type="file"
+                  hidden
+                  id="baseline"
+                  accept="image/jpeg,image/webp,image/png"
+                />
+              </div>
+              <small id="mapInfo" role="status"></small>
+            </div>
+            <p id="meta"></p>
+          </div>
+          <div class="analysis">
+            <div id="batch" hidden></div>
+            <div class="eyebrow">
+              <svg viewBox="0 0 24 24"><use href="#i-scan" /></svg>Scan report
+            </div>
+            <h2 id="name"></h2>
+            <p id="status" role="status"></p>
+            <div id="meter" hidden><i></i></div>
+            <div id="documentReport" hidden></div>
+            <div id="result" hidden>
+              <div class="summary row">
+                <div>
+                  <h3 id="scoreTitle">AI score</h3>
+                  <div id="score"></div>
+                </div>
+                <div id="ring" aria-hidden="true"></div>
+              </div>
+              <div id="bars"></div>
+              <p id="frameInfo" hidden></p>
+              <div id="plot" hidden></div>
+              <div id="timeline"></div>
+              <small
+                >Artificial and Deepfake add up to the AI score. This estimate
+                can be wrong. <a href="#guide">Read the guide</a></small
+              >
+            </div>
+            <div class="actions">
+              <button class="primary" id="save" hidden>Save JSON</button
+              ><button class="outline" id="print" hidden>Print / PDF</button
+              ><button class="outline" id="reset">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="insights" hidden>
+        <div id="imageStory" hidden></div>
+        <div id="deepStory" hidden></div>
+        <div id="pdfStory" class="wrap">
+          <div class="eyebrow">How it works</div>
+          <h2 id="flowTitle"></h2>
+          <p>
+            Small PDFs can finish in seconds. Larger files take longer as each
+            page is checked.
+          </p>
+          <div id="steps"></div>
+        </div>
+        <div id="pdfMore" hidden></div>
+      </section>
+      <section id="library">
+        <div class="wrap">
+          <h2>Case gallery</h2>
+          <p>
+            Choose a photo to run TrustLayer’s own analysis. Images from
+            <a href="https://truthscan.com/">TruthScan</a>.
+          </p>
+          <div id="examples"></div>
+        </div>
+      </section>
+      <section id="guide" class="wrap">
+        <div class="eyebrow">Analysis guide</div>
+        <h2>How it works</h2>
+        <div class="guidegrid">
+          <div class="chapters">
+            <button aria-pressed="true" data-guide="0">
+              <span>01</span>Prepare your media
+            </button>
+            <button aria-pressed="false" data-guide="1">
+              <span>02</span>Analyze visual patterns
+            </button>
+            <button aria-pressed="false" data-guide="3">
+              <span>03</span>Inspect a PDF</button
+            ><button aria-pressed="false" data-guide="2">
+              <span>04</span>Interpret the score
+            </button>
+          </div>
+          <article id="chapter" aria-live="polite"></article>
+        </div>
+      </section>
+      <section id="faq">
+        <div class="wrap faqgrid">
+          <div>
+            <div class="eyebrow">Fraud review FAQ</div>
+            <h2>What teams ask before approving a claim</h2>
+          </div>
+          <div id="questions"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap row">
+      <a href="#home" class="brand"
+        ><img src="assets/images/icon.svg" alt="" />TrustLayer</a
+      ><a href="#library">Case gallery</a><a href="#guide">How it works</a
+      ><a href="#faq">FAQ</a
+      ><button id="creditsBtn" aria-haspopup="dialog">Licenses</button
+      ><a href="#home">Back to top ↑</a>
+    </footer>
+    <dialog>
+      <div class="row">
+        <h2>Scan history</h2>
+        <button id="close" aria-label="Close history">×</button>
+      </div>
+      <p>
+        Choose two media reports or two PDF reports to compare. History holds 10
+        reports in this tab.
+      </p>
+      <input
+        type="search"
+        id="search"
+        placeholder="Search reports by name"
+        aria-label="Search reports"
+      />
+      <div id="logs"></div>
+      <div id="comparison"></div>
+      <div class="actions">
+        <button class="primary" id="compare" disabled>Compare</button
+        ><button id="clear" class="outline">Clear history</button>
+      </div>
+    </dialog>
+    <dialog id="credits" aria-labelledby="creditsHeading">
+      <div class="row">
+        <h2 id="creditsHeading">Software licenses</h2>
+        <button aria-label="Close" data-dismiss>×</button>
+      </div>
+      <p>
+        These tools power TrustLayer. Select a component to read its license.
+      </p>
+      <a href="licenses/model-license.txt" target="_blank" rel="noopener"
+        ><b>AI model</b><span>Apache 2.0 ↗</span></a
+      >
+      <a href="vendor/pdf/license.txt" target="_blank" rel="noopener"
+        ><b>PDF.js</b><span>Apache 2.0 ↗</span></a
+      >
+      <a href="licenses/runtime.txt" target="_blank" rel="noopener"
+        ><b>ONNX Runtime</b><span>MIT ↗</span></a
+      >
+      <a href="licenses/poppins-license.txt" target="_blank" rel="noopener"
+        ><b>Poppins</b><span>SIL OFL 1.1 ↗</span></a
+      >
+    </dialog>
+    <dialog id="tour" aria-labelledby="tourTitle">
+      <div class="row">
+        <h2 id="tourTitle">Video demo</h2>
+        <button aria-label="Close" data-dismiss>×</button>
+      </div>
+      <p>
+        The video is coming later. Try the interactive receipt walkthrough now.
+      </p>
+      <div id="demoStage"></div>
+    </dialog>
+    <dialog id="account" aria-labelledby="accountTitle">
+      <div class="row">
+        <h2 id="accountTitle">Sign in</h2>
+        <button aria-label="Close" data-dismiss>×</button>
+      </div>
+      <p>
+        This private preview uses your ChatGPT sign-in. No separate TrustLayer
+        password is needed. Your reports stay in this tab.
+      </p>
+      <button id="myReports" class="primary">Open scan history</button>
+    </dialog>
+    <script src="src/ui/dom.js"></script>
+    <script src="src/ui/maps.js"></script>
+    <script src="src/state.js"></script>
+    <script src="src/media/preprocess.js"></script>
+    <script src="src/ui/results.js"></script>
+    <script src="src/media/validate.js"></script>
+    <script src="src/media/scan.js"></script>
+    <script src="src/ui/progress.js"></script>
+    <script src="src/ui/upload.js"></script>
+    <script src="src/ui/history.js"></script>
+    <script src="src/pdf/report.js"></script>
+    <script src="src/navigation.js"></script>
+    <script src="src/ui/platform.js"></script>
+    <script src="src/ui/story.js"></script>
+    <script src="src/ui/review.js"></script>
+  </body>
+</html>

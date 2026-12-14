@@ -1,0 +1,3 @@
+model-* -text
+*.wasm -text
+*.bcmap -text

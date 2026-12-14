@@ -1,0 +1,3 @@
+{"version":"2.0.0","tasks":[
+{"label":"TrustLayer - Run V12","type":"process","command":"python3","windows":{"command":"py"},"args":["scripts/run_v12.py"],"problemMatcher":[]},
+{"label":"TrustLayer - Verify V12","type":"process","command":"python3","windows":{"command":"py"},"args":["scripts/check_v12.py"],"problemMatcher":[]}]}
