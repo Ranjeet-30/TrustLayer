@@ -53,8 +53,7 @@ function showMaps(photo) {
     w = photo.naturalWidth,
     h = photo.naturalHeight;
   const panel = findEl("layers"),
-    info = findEl("mapInfo"),
-    picker = findEl("baseline");
+    info = findEl("mapInfo");
   panel.hidden = false;
   const layer = (overlay = document.createElement("canvas"));
   layer.id = "overlay";
@@ -68,7 +67,7 @@ function showMaps(photo) {
   findEl("original").onclick = () =>
     choice(
       "original",
-      "Select Compare original to locate differences against an aligned copy.",
+      "Select Texture map to inspect edges and smooth regions.",
     );
   findEl("heat").onclick = () => {
     paintTexture(photo, layer);
@@ -77,71 +76,5 @@ function showMaps(photo) {
       "Blue shows smooth areas. Red shows strong texture, including printed text and edges. This alone cannot establish an edit.",
     );
   };
-  findEl("diff").onclick = () => picker.click();
-  picker.onchange = async () => {
-    const file = picker.files[0];
-    picker.value = "";
-    if (!file) return;
-    const ref = new Image(),
-      src = URL.createObjectURL(file);
-    try {
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 1e8)
-        throw Error();
-      ref.src = src;
-      await ref.decode();
-      if (epoch !== mapEpoch) return;
-      if (ref.naturalWidth !== w || ref.naturalHeight !== h)
-        return choice(
-          "original",
-          "Choose an aligned original with the same dimensions, " +
-            w +
-            " × " +
-            h +
-            " pixels.",
-        );
-      layer.width = w;
-      layer.height = h;
-      const g = layer.getContext("2d", { willReadFrequently: true });
-      let changes = 0;
-      for (let y = 0; y < h; y += 128) {
-        const rows = Math.min(128, h - y);
-        function read(pic) {
-          g.clearRect(0, y, w, rows);
-          g.drawImage(pic, 0, y, w, rows, 0, y, w, rows);
-          return g.getImageData(0, y, w, rows);
-        }
-        const diff = read(photo),
-          a = diff.data,
-          b = read(ref).data;
-        for (let i = 0; i < a.length; i += 4) {
-          const d = Math.max(
-            Math.abs(a[i] - b[i]),
-            Math.abs(a[i + 1] - b[i + 1]),
-            Math.abs(a[i + 2] - b[i + 2]),
-            Math.abs(a[i + 3] - b[i + 3]),
-          );
-          if (d > 16) changes++;
-          a[i] = 255;
-          a[i + 1] = 35;
-          a[i + 2] = 0;
-          a[i + 3] = d > 16 ? 185 : 0;
-        }
-        g.putImageData(diff, 0, y);
-      }
-      choice(
-        "diff",
-        changes.toLocaleString() +
-          " pixels differ by more than 16 of 255 in at least one channel. Red marks differences, including compression or alignment changes.",
-      );
-    } catch {
-      if (epoch === mapEpoch)
-        choice(
-          "original",
-          "Could not compare this file. Try a JPG, PNG or WebP under 100 MB.",
-        );
-    } finally {
-      URL.revokeObjectURL(src);
-    }
-  };
-  findEl("heat").click();
+  findEl("original").click();
 }

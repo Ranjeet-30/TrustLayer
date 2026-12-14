@@ -21,10 +21,6 @@
         <rect x="2" y="5" width="20" height="14" rx="3" />
         <path d="m10 9 5 3-5 3Z" />
       </symbol>
-      <symbol id="i-live" viewBox="0 0 24 24">
-        <rect x="2" y="6" width="13" height="12" rx="2" />
-        <path d="m15 10 7-4v12l-7-4" />
-      </symbol>
       <symbol id="i-scan" viewBox="0 0 24 24">
         <path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M2 12h20" />
       </symbol>
@@ -49,7 +45,7 @@
               <a href="#image">AI image detector</a
               ><a href="#deepfake">Deepfake detector</a
               ><a href="#pdf">PDF document detector</a
-              ><a href="#live">Live camera</a>
+              >
             </div>
           </details>
           <a href="#industries">Industries</a><a href="#platform">Platform</a>
@@ -66,7 +62,7 @@
         </nav>
         <div id="access">
           <button id="historyBtn" class="outline">
-            <svg viewBox="0 0 24 24"><use href="#i-clock" /></svg>History<span
+            <svg viewBox="0 0 24 24"><use href="#i-clock" /></svg>Detection history<span
               id="badge"
               hidden
             ></span>
@@ -87,8 +83,8 @@
               <svg viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="9" />
                 <path d="m10 8 6 4-6 4z" fill="currentColor" /></svg
-              >Video demo</button
-            ><button id="signin" class="primary">Sign in</button>
+              >Scan guide</button
+            ><button id="signin" class="primary">Session</button>
           </div>
         </div>
         <button id="menu" aria-label="Toggle navigation" aria-expanded="false">
@@ -104,7 +100,7 @@
             <a href="#image">AI image detection</a
             ><a href="#pdf">PDF detection</a
             ><a href="#deepfake">Deepfake detection</a
-            ><a href="#live">Live camera</a>
+            >
           </div>
           <h1>
             Check the evidence<br />
@@ -125,14 +121,13 @@
             ><a class="outline" href="#deepfake">Review a video</a>
           </div>
           <div class="privacy">
-            <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Your files stay
-            in your browser
+            <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Original files stay on this device
           </div>
         </div>
         <div class="case">
           <a id="runReceipt" href="#image" aria-label="Open AI image detector"
             ><div class="row">
-              <b>Expense receipt</b><span>Analyzed in seconds</span>
+              <b>Expense receipt</b><span>Animated example</span>
             </div>
             <div class="shot">
               <img
@@ -153,7 +148,7 @@
             </div>
           </a>
           <div class="credit">
-            <a href="https://truthscan.com/">TruthScan example</a
+            <a href="https://truthscan.com/">Illustrative example</a
             ><button id="replay">Pause ⏸</button>
           </div>
         </div>
@@ -179,7 +174,7 @@
           <div class="eyebrow">The platform</div>
           <h2>One platform. Three ways to scan.</h2>
           <p>
-            Two engines power image, video and PDF checks. Video and live camera
+            Two engines power image, video and PDF checks. Video
             scans use the image model on individual frames.
           </p>
           <div class="engines">
@@ -209,7 +204,6 @@
               <strong>Inspect a PDF →</strong></a
             >
           </div>
-          <a class="liveLink" href="#live">Open camera tools</a>
         </div>
       </section>
       <section id="solutions" class="wrap">
@@ -234,14 +228,6 @@
             <p>Explore the score timeline and jump to individual frames.</p>
             <strong>Review a video</strong></a
           >
-          <a href="#live"
-            ><svg viewBox="0 0 24 24"><use href="#i-live" /></svg
-            ><b>Live camera</b>
-            <p>
-              See how the model responds to a live feed without recording it.
-            </p>
-            <strong>Open camera tools</strong></a
-          >
         </div>
       </section>
       <section class="wrap" id="scanner" hidden>
@@ -254,7 +240,7 @@
               </div>
               <h1 id="toolTitle">Media scanner</h1>
               <p id="toolIntro">
-                Check photos, videos, and live camera frames for signs of AI
+                Check photos and videos for signs of AI
                 generation or manipulation.
               </p>
               <div id="detActions">
@@ -275,42 +261,18 @@
                 <button data-mode="pdf" aria-pressed="false">
                   <svg viewBox="0 0 24 24"><use href="#i-pdf" /></svg
                   >PDF</button
-                ><button data-mode="live" aria-pressed="false">
-                  <svg viewBox="0 0 24 24"><use href="#i-live" /></svg>Live
-                  camera
-                </button>
+                >
               </div>
               <div id="deepInput" hidden>
                 <div class="analysisTabs">
-                  <button data-deep="deepfake">Video</button
-                  ><button data-deep="deep-image">Image</button>
+                  <button data-deep="deepfake"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-video"/></svg>Video</button
+                  ><button data-deep="deep-image"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#i-image"/></svg>Image</button>
                 </div>
-                <button id="tryDeep">
-                  <video
-                    muted
-                    playsinline
-                    preload="metadata"
-                    src="examples/portrait.mp4#t=0.1"
-                  ></video
-                  ><img hidden alt="" src="examples/fake_face_swap.jpg" /><span
-                    >Scan example ↗</span
-                  ></button
-                ><small
-                  >Examples from
-                  <a href="https://truthscan.com/deepfake-detector"
-                    >TruthScan</a
-                  ></small
-                >
               </div>
               <div id="imageTools">
                 <div class="analysisTabs">
                   <button data-input="one" aria-pressed="true">
-                    Basic Analysis</button
-                  ><button data-input="url" aria-pressed="false">
-                    Paste URL</button
-                  ><button data-input="bulk" aria-pressed="false">
-                    Bulk Analysis
-                  </button>
+                    Image Analysis</button>
                 </div>
                 <div id="thumbs"></div>
                 <small id="sampleCredit"
@@ -319,19 +281,6 @@
                     >TruthScan</a
                   ></small
                 >
-                <form id="urlForm" hidden>
-                  <label for="photoURL">Direct image URL</label
-                  ><input
-                    id="photoURL"
-                    type="url"
-                    placeholder="https://…"
-                    required
-                  /><button class="primary">Analyze an image</button
-                  ><small
-                    >Only public HTTPS images that allow browser access. The
-                    image host receives your request.</small
-                  >
-                </form>
               </div>
               <div id="drop">
                 <svg class="cloud" viewBox="0 0 40 40">
@@ -362,6 +311,7 @@
           </div>
         </div>
         <div id="work" class="split" hidden>
+          <section id="scanStrip" class="tlMetrics" aria-live="polite" hidden></section>
           <div>
             <div class="preview">
               <div id="paperView" hidden></div>
@@ -382,17 +332,14 @@
               <div class="actions">
                 <button id="original">Original</button
                 ><button id="heat">Texture map</button
-                ><button id="diff">Compare original</button
-                ><input
-                  type="file"
-                  hidden
-                  id="baseline"
-                  accept="image/jpeg,image/webp,image/png"
-                />
+                >
               </div>
               <small id="mapInfo" role="status"></small>
             </div>
-            <p id="meta"></p>
+            <p id="meta"></p>              <p id="frameInfo" hidden></p>
+              <div id="plot" hidden></div>
+              <div id="timeline"></div>
+
           </div>
           <div class="analysis">
             <div id="batch" hidden></div>
@@ -402,7 +349,7 @@
             <h2 id="name"></h2>
             <p id="status" role="status"></p>
             <div id="meter" hidden><i></i></div>
-            <div id="documentReport" hidden></div>
+            <div id="storedDetail" hidden></div><div id="documentReport" hidden></div>
             <div id="result" hidden>
               <div class="summary row">
                 <div>
@@ -411,18 +358,15 @@
                 </div>
                 <div id="ring" aria-hidden="true"></div>
               </div>
-              <div id="bars"></div>
-              <p id="frameInfo" hidden></p>
-              <div id="plot" hidden></div>
-              <div id="timeline"></div>
+              <div id="bars"></div><div id="quickRead"></div><details name="mediaView" id="tlExplain"><summary>Detailed analysis &amp; indicators</summary><div id="scanEvidence"></div></details>
+              <details name="mediaView" id="pilotPanel" hidden></details>
               <small
-                >Artificial and Deepfake add up to the AI score. This estimate
+                >Model scores cannot verify authenticity. An estimate
                 can be wrong. <a href="#guide">Read the guide</a></small
               >
             </div>
             <div class="actions">
-              <button class="primary" id="save" hidden>Save JSON</button
-              ><button class="outline" id="print" hidden>Print / PDF</button
+              <button class="primary" id="print" hidden>Download PDF</button
               ><button class="outline" id="reset">Cancel</button>
             </div>
           </div>
@@ -490,26 +434,31 @@
       ><button id="creditsBtn" aria-haspopup="dialog">Licenses</button
       ><a href="#home">Back to top ↑</a>
     </footer>
-    <dialog>
+    <dialog id="historyWindow" aria-labelledby="historyHeading">
       <div class="row">
-        <h2>Scan history</h2>
+        <h2 id="historyHeading">◷ &nbsp;Detection History</h2>
         <button id="close" aria-label="Close history">×</button>
       </div>
-      <p>
-        Choose two media reports or two PDF reports to compare. History holds 10
-        reports in this tab.
-      </p>
-      <input
-        type="search"
-        id="search"
-        placeholder="Search reports by name"
-        aria-label="Search reports"
-      />
-      <div id="logs"></div>
+      <p id="historyStatus" role="status"></p>
+      <section class="tlMetrics" id="tlStats"></section><section id="distribution"><b id="chartTitle">Analysis distribution</b><div id="tlPie" aria-hidden="true"></div><div id="tlLegend"></div></section>
+      <div class="filters">
+        <input type="search" id="search" placeholder="Filename or report ID" aria-label="Search reports"/>
+        <label>Type<select id="historyType" aria-label="Media type">
+          <option value="">All Types</option><option>Image</option><option>Video</option><option>PDF</option>
+        </select></label>
+        <label>Result<select id="historyResult" aria-label="Result">
+          <option value="">All Results</option><option>Inconclusive</option><option>Synthetic</option><option>Likely photographic</option><option>Likely synthetic</option><option>Real</option><option>Arithmetic mismatch</option><option>No issues detected</option><option>Review needed</option></select></label>
+        <label>Date From <input id="historyDate" type="date"></label><label>Date To <input id="historyEnd" type="date"></label>
+        <button id="resetFilters" title="Reset filters">Reset</button>
+        <button id="clear" class="outline">Delete All</button>
+      </div>
+      <small id="matchCount"></small>
+
+      <div class="reportScroll"><div class="tlHead"><span>Detection</span><span>Uploaded on</span><span>Result</span><span>Top score</span><span>Source</span><span>Actions</span></div><div id="logs"></div></div>
       <div id="comparison"></div>
       <div class="actions">
         <button class="primary" id="compare" disabled>Compare</button
-        ><button id="clear" class="outline">Clear history</button>
+        >
       </div>
     </dialog>
     <dialog id="credits" aria-labelledby="creditsHeading">
@@ -535,28 +484,29 @@
     </dialog>
     <dialog id="tour" aria-labelledby="tourTitle">
       <div class="row">
-        <h2 id="tourTitle">Video demo</h2>
+        <h2 id="tourTitle">Scan guide</h2>
         <button aria-label="Close" data-dismiss>×</button>
       </div>
       <p>
-        The video is coming later. Try the interactive receipt walkthrough now.
+        Choose a detector, upload your file and review the result. Open Detection History to revisit scans.
       </p>
       <div id="demoStage"></div>
     </dialog>
     <dialog id="account" aria-labelledby="accountTitle">
       <div class="row">
-        <h2 id="accountTitle">Sign in</h2>
+        <h2 id="accountTitle">Local session</h2>
         <button aria-label="Close" data-dismiss>×</button>
       </div>
       <p>
-        This private preview uses your ChatGPT sign-in. No separate TrustLayer
-        password is needed. Your reports stay in this tab.
+        No sign-in is required. Tab history stays in this tab. In API mode,
+        configured PostgreSQL history is associated with this browser cookie.
       </p>
       <button id="myReports" class="primary">Open scan history</button>
     </dialog>
     <script src="src/ui/dom.js"></script>
     <script src="src/ui/maps.js"></script>
     <script src="src/state.js"></script>
+    <script src="src/media/api.js"></script>
     <script src="src/media/preprocess.js"></script>
     <script src="src/ui/results.js"></script>
     <script src="src/media/validate.js"></script>

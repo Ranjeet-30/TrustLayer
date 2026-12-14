@@ -1,25 +1,21 @@
-function score(source) {
+function score(source, evidence) {
+  if (!apiBase) throw Error("Run Start-API.cmd and open the local FastAPI site.");
+  ctx.imageSmoothingQuality = "high";
+  ctx.clearRect(0, 0, 224, 224);
   ctx.drawImage(source, 0, 0, 224, 224);
-  const pixels = ctx.getImageData(0, 0, 224, 224).data;
-  return new Promise((resolve, reject) => {
-    worker ??= new Worker("src/media/worker.js");
-    busy = true;
-    worker.onerror = () => {
-      busy = false;
-      worker.terminate();
-      worker = null;
-      reject(Error("Detector unavailable. Reload and retry."));
-    };
-    worker.onmessage = ({ data }) => {
-      if (data.status) {
-        statusLine.textContent = data.status;
-        processing(true, data.fraction);
-        return;
-      }
-      busy = false;
-      if (data.error) reject(Error(data.error));
-      else resolve(data.scores);
-    };
-    worker.postMessage(pixels, [pixels.buffer]);
-  });
+  const base = ctx.getImageData(0,0,224,224).data;
+  if (!evidence || evidence.document || evidence.face) return predictFrame(base,evidence);
+  const w=source.videoWidth||source.naturalWidth||source.width;
+  const h=source.videoHeight||source.naturalHeight||source.height;
+  const side=Math.min(w,h)*384/440;
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=384;
+  const g=canvas.getContext("2d");
+  g.imageSmoothingEnabled=true;
+  g.imageSmoothingQuality="low";
+  g.drawImage(source,(w-side)/2,(h-side)/2,side,side,0,0,384,384);
+  const pair=new Uint8Array(base.length+384*384*4);
+  pair.set(base);
+  pair.set(g.getImageData(0,0,384,384).data,base.length);
+  return predictFrame(pair,evidence);
 }

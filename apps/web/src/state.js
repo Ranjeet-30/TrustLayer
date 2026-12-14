@@ -38,8 +38,6 @@ function stop() {
     worker = null;
     busy = false;
   }
-  v.srcObject?.getTracks().forEach((t) => t.stop());
-  v.srcObject = null;
   v.pause();
   v.removeAttribute("src");
   v.load();
@@ -49,18 +47,23 @@ function stop() {
 }
 function view(mode = "upload") {
   stop();
+  report=null;
   setTool(true);
   history.replaceState(null, "", "#" + currentTool());
   $("documentReport").hidden = $("paperView").hidden = $("pager").hidden = true;
   $("paperView").replaceChildren();
   window.scrollTo({ top: 0, behavior: "instant" });
+  $("scanEvidence").replaceChildren();
+  $("storedDetail").hidden=true;
+  $("quickRead").replaceChildren();
+  $("pilotPanel").replaceChildren();
+  $("pilotPanel").hidden = true;
   $("timeline").replaceChildren();
   $("meta").textContent = "";
   $("landing").hidden = mode !== "upload";
   $("work").hidden = mode === "upload";
   $("waves").hidden = mode !== "upload";
   $("bars").replaceChildren();
-  $("save").hidden =
     $("print").hidden =
     $("plot").hidden =
     $("result").hidden =
@@ -68,10 +71,13 @@ function view(mode = "upload") {
     img.hidden =
       true;
   v.controls = false;
-  $("reset").textContent = mode === "camera" ? "Stop camera" : "Cancel";
-  $("name").textContent = mode === "camera" ? "Live camera" : "";
-  statusLine.textContent =
-    mode === "camera" ? "Waiting for camera access…" : "";
+  $("reset").textContent="Cancel";
+  $("name").textContent=statusLine.textContent="";
   document.querySelector(".empty").textContent = "Preparing media…";
+  $("work").classList.toggle("pdfScan",currentTool()==="pdf");
+  $("tlExplain").hidden=true;
+  $("scanStrip").hidden = mode !== "scan";
+  $("frameInfo").hidden = true;
+  if (mode === "scan") scanPending(currentTool() === "pdf");
   processing(mode !== "upload");
 }

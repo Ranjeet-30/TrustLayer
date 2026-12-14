@@ -1,1 +1,5 @@
-# Pin dependencies here during implementation.
+# Optional tools for recovering the original samples and regenerating fixtures.
+# Offline fitting uses NumPy from apps/api/requirements.txt alone.
+Pillow>=11,<14
+av>=14,<19
+reportlab>=4,<5
