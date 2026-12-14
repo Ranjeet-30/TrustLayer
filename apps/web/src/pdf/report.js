@@ -22,6 +22,8 @@ async function inspectPDF(file) {
       () => active === id,
     );
     if (id !== active) return;
+    if (apiBase) await submitSummary(result.report, id);
+    if (id !== active) return;
     pdfDoc = result.doc;
     showPDF(result.report);
     entries = [result.report, ...entries].slice(0, 10);

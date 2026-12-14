@@ -1,6 +1,7 @@
 function score(source) {
   ctx.drawImage(source, 0, 0, 224, 224);
   const pixels = ctx.getImageData(0, 0, 224, 224).data;
+  if (apiBase) return predictFrame(pixels);
   return new Promise((resolve, reject) => {
     worker ??= new Worker("src/media/worker.js");
     busy = true;

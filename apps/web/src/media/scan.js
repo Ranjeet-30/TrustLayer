@@ -121,6 +121,8 @@ async function scan(f) {
       frames,
       notice: "Uncalibrated model scores, not proof of authenticity.",
     };
+    if (apiBase) await submitSummary(data, id);
+    if (id !== active) return;
     finish(data, true);
     if (!frames.length) showMaps(img);
     entries = [data, ...entries].slice(0, 10);

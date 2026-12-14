@@ -20,7 +20,7 @@ function refreshSelection() {
 }
 function historyList() {
   delete $("clear").dataset.confirm;
-  $("clear").textContent = "Clear history";
+  $("clear").textContent = apiBase ? "Clear tab history" : "Clear history";
   $("clear").hidden = !entries.length;
   $("logs").replaceChildren();
   entries.forEach((r, i) => {

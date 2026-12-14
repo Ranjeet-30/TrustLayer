@@ -91,7 +91,7 @@
     ],
     [
       "Where do customer files and scan reports go?|ग्राहकों की फ़ाइलें और रिपोर्ट कहाँ रहती हैं?|ग्राहकांच्या फाइल आणि अहवाल कुठे राहतात?",
-      "TrustLayer processes files in your browser. Your selected files stay on your device. History keeps the last ten reports in this tab, including filenames and scores. Clear History before handing over a shared device. Downloaded copies remain wherever you saved them.|फ़ाइलें आपके डिवाइस पर ब्राउज़र में जाँची जाती हैं। इतिहास में नाम और स्कोर सहित पिछली दस रिपोर्ट इसी टैब में रहती हैं। साझा डिवाइस देने से पहले इतिहास मिटाएँ। डाउनलोड की गई प्रतियाँ अलग रहती हैं।|फाइल तुमच्या उपकरणावरील ब्राउझरमध्ये तपासली जाते. इतिहासात नाव व गुणांसह मागील दहा अहवाल याच टॅबमध्ये राहतात. सामायिक उपकरण देण्यापूर्वी इतिहास हटवा. डाउनलोड केलेल्या प्रती स्वतंत्र राहतात.",
+      "Original files stay on this device. In API mode resized frames go to local Python. Optional PostgreSQL history stores numeric summaries separately from tab history.|मूल फ़ाइल इसी डिवाइस पर रहती है। API मोड में छोटे फ्रेम स्थानीय Python को भेजे जाते हैं। PostgreSQL में सारांश अलग से सहेजे जा सकते हैं।|मूळ फाइल याच उपकरणावर राहते. API मोडमध्ये लहान फ्रेम स्थानिक Python कडे जातात. PostgreSQL मध्ये सारांश स्वतंत्रपणे साठवता येतात.",
     ],
   ];
   let page = $("insights").hidden ? "home" : deepMode() ? "deepfake" : mode;
@@ -350,7 +350,7 @@ before you trust it.|सबूत जाँचें।|पुरावे त�
 Spot signs of AI manipulation in images and videos. Check PDF invoices for inconsistent totals, annotations and changes to file metadata.|तस्वीरों और वीडियो में AI से किए बदलावों के संकेत खोजें। PDF बिल में राशि, टिप्पणियाँ और मेटाडेटा जाँचें।|फोटो आणि व्हिडिओमध्ये AI ने केलेल्या बदलांचे संकेत शोधा. PDF बिलातील रक्कम, टिप्पण्या आणि मेटाडेटा तपासा.
 Analyze media|मीडिया जाँचें|मीडिया तपासा
 Check a PDF|PDF जाँचें|PDF तपासा
-Your files stay in your browser|फ़ाइलें आपके ब्राउज़र में रहती हैं|फाइल तुमच्या ब्राउझरमध्ये राहते
+Original files stay on this device|मूल फ़ाइलें इसी डिवाइस पर रहती हैं|मूळ फाइल याच उपकरणावर राहते
 Expense receipt|खर्च की रसीद|खर्चाची पावती
 Source|स्रोत|स्रोत
 Metadata|मेटाडेटा|मेटाडेटा

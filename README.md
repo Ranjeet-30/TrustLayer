@@ -1,3 +1,7 @@
+# TrustLayer | Local FastAPI and V12
+
+**New API mode** — run Setup-API.cmd once online, then Start-API.cmd and open http://127.0.0.1:8013/. See [backend walkthrough](docs/LOCAL-API.md). The older V12 notes below describe Start.cmd only.
+
 # TrustLayer | V12 in the engineering workspace
 
 **Start here:** [Technology map](docs/TECHNOLOGY.md) · [Security checks](docs/security/RELEASE.md) · [Function guide](docs/V12-CODE-MAP.md)
