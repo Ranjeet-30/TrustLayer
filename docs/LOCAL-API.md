@@ -1,3 +1,5 @@
+See [the research update](RESEARCH.md) for newer score fields and the current workflow.
+
 # Local inference walkthrough
 
 Use Python 3.11 or 3.12 x64 on Windows. From the project root run Setup-API.cmd online once, then Start-API.cmd. Browse to http://127.0.0.1:8013/. Stop with Ctrl+C. Start.cmd still runs browser-only V12 at port 8000. No retraining or external detection provider is involved.
@@ -14,4 +16,4 @@ Create an empty database named trustlayer using pgAdmin. Copy apps/api/.env.exam
 ## Rehearsal
 Check /api/v1/health, then inspect Network → predict and reports during a local file scan. Verify the database badge and /api/v1/history. /openapi.json works offline. Swagger /docs may need online assets. For tests run .venv\\Scripts\\python.exe -m unittest discover -s tests -p test_api.py after installing httpx in that environment.
 
-Local use only. The history cookie is not account authentication. Summary requests accept browser-provided evidence and do not certify authenticity. Raw frames are processed in memory. No public deployment, Supabase account, model training or third-party API is configured.
+Local use only. The history cookie is not account authentication. Summary requests accept browser-provided evidence and do not certify authenticity. Raw frames are processed in memory. No public deployment, Supabase account or third-party API is configured.

@@ -93,6 +93,7 @@ export async function inspect(file, onProgress, onTask, isCurrent) {
     notes = [];
   const safe = (v) => String(v || "Unknown").slice(0, 160);
   const meta = {
+    author: safe(info.Author),
     creator: safe(info.Creator),
     producer: safe(info.Producer),
     created: safe(info.CreationDate),
@@ -151,6 +152,9 @@ export async function inspect(file, onProgress, onTask, isCurrent) {
           math.shown +
           ". Check for other adjustments.",
       );
+    if (operations.fnArray.some((op,j) => op === ops.setTextRenderingMode &&
+        operations.argsArray[j]?.[0] === 3))
+      findings.push("Invisible text mode is present. OCR can add a legitimate search layer.");
     if (edits)
       findings.push(
         edits + " markup annotation(s) found. Review any content they cover.",
@@ -234,4 +238,20 @@ export async function renderPage(doc, num, data) {
     pen.strokeRect(x, y, r - x, b - y);
   }
   return canvas;
+}
+
+export async function pagePixels(doc, num) {
+  const page = await doc.getPage(num);
+  const box = page.getViewport({scale:1});
+  const viewport = page.getViewport({scale:Math.min(1200 / box.width, 1200 / box.height)});
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil(viewport.width));
+  canvas.height = Math.max(1, Math.ceil(viewport.height));
+  await page.render({canvas, viewport, annotationMode:pdfjs.AnnotationMode.DISABLE}).promise;
+  const reduced = document.createElement("canvas");
+  reduced.width = reduced.height = 224;
+  const context = reduced.getContext("2d");
+  context.imageSmoothingQuality = "high";
+  context.drawImage(canvas, 0, 0, 224, 224);
+  return context.getImageData(0, 0, 224, 224).data;
 }

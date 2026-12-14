@@ -26,7 +26,7 @@
     ],
     [
       "Scan history and reports|इतिहास और रिपोर्ट|इतिहास व अहवाल",
-      "Compare two reports, save the results as JSON or print a PDF from this tab.|दो रिपोर्ट मिलाएँ, JSON सहेजें या PDF प्रिंट करें।|दोन अहवालांची तुलना करा, JSON जतन करा किंवा PDF छापा.",
+      "Compare two reports or download a PDF.|दो रिपोर्ट मिलाएँ, JSON सहेजें या PDF प्रिंट करें।|दोन अहवालांची तुलना करा, JSON जतन करा किंवा PDF छापा.",
     ],
   ];
   const industries = [
@@ -96,11 +96,6 @@
       "PDF document detector|PDF दस्तावेज़ जाँच|PDF तपासणी",
       "Inspect invoice totals, annotations and document metadata.|बिल का कुल, टिप्पणियाँ और मेटाडेटा जाँचें।|बिलाची बेरीज, टिप्पण्या आणि मेटाडेटा तपासा.",
     ],
-    [
-      "live",
-      "Live camera|लाइव कैमरा|थेट कॅमेरा",
-      "Check camera frames in real time without recording video or audio.|बिना रिकॉर्डिंग के कैमरा फ़्रेम जाँचें।|रेकॉर्डिंग न करता कॅमेरा फ्रेम तपासा.",
-    ],
   ];
   let chosen = 0,
     split = 50;
@@ -141,7 +136,7 @@
                       t("Scan history|जाँच इतिहास|तपासणी इतिहास") +
                       "</strong><span>01　 " +
                       t("Compare|तुलना|तुलना") +
-                      "</span><span>02　 Save JSON</span><span>03　 Print / PDF</span></div>";
+                      "</span><span>02　 Review results</span><span>03　 Download PDF</span></div>";
             return (
               '<article><div class="featureArt">' +
               art +
@@ -156,11 +151,11 @@
         "</div>"
       );
     }
-    root.innerHTML = `<div class="wrap proof"><h2>${t("Image verification in real time and in batches|लाइव और एक साथ कई तस्वीरों की जाँच|थेट आणि एकत्रित फोटो तपासणी")}</h2>
-<p>${t("Check a live camera feed, inspect one image or scan up to ten images in a batch. Processing speed depends on your device.|लाइव कैमरा, एक तस्वीर या एक साथ दस तस्वीरें जाँचें। गति डिवाइस पर निर्भर है।|कॅमेरा, एक फोटो किंवा दहा फोटो एकत्र तपासा. वेग उपकरणावर अवलंबून आहे.")}</p>
+    root.innerHTML = `<div class="wrap proof"><h2>${t("Image verification|तस्वीर की जाँच|प्रतिमा तपासणी")}</h2>
+<p>${t("Inspect one image at a time.|एक बार में एक तस्वीर जाँचें।|एका वेळी एक प्रतिमा तपासा.")}</p>
 <h3>${t("What we detect|हम क्या पहचानते हैं|आम्ही काय ओळखतो")}</h3>${tiles(0)}
 <h3>${t("What you get|आपको क्या मिलता है|तुम्हाला काय मिळते")}</h3>${tiles(3)}
-<div class="storyActions"><a class="primary" href="#image">${t("Analyze an image|तस्वीर जाँचें|फोटो तपासा")}</a><button class="outline" id="openBulk">${t("Bulk Analysis|एक साथ जाँच|एकत्र तपासणी")}</button><button class="outline" id="openHistory">${t("View history|इतिहास देखें|इतिहास पाहा")}</button></div></div>
+<div class="storyActions"><a class="primary" href="#image">${t("Analyze an image|तस्वीर जाँचें|फोटो तपासा")}</a><button class="outline" id="openHistory">${t("View history|इतिहास देखें|इतिहास पाहा")}</button></div></div>
 <div class="audience"><div class="wrap"><h2>${t("Who needs AI image detection?|AI तस्वीर जाँच किसके लिए है?|AI फोटो तपासणी कोणासाठी आहे?")}</h2>
 <div id="audTabs">${industries.map(([name], i) => '<button aria-pressed="' + (i === chosen) + '">' + t(name) + "</button>").join("")}</div>
 <div class="compareExample"><div><div id="comparisonImage"><img id="usePhoto" alt=""><canvas id="useMap"></canvas><span>${t("Original|मूल|मूळ")}</span><span>${t("Texture map|बनावट मानचित्र|पोत नकाशा")}</span><i></i><input type="range" id="reveal" min="0" max="100" value="${split}" aria-label="${t("Original image width|मूल तस्वीर की चौड़ाई|मूळ फोटोची रुंदी")}"></div>
@@ -212,10 +207,6 @@
       selectTool("image");
       view();
     }
-    $("openBulk").onclick = () => {
-      landing();
-      pickInput("bulk");
-    };
     $("testImage").onclick = () => {
       landing();
       $("choose").click();

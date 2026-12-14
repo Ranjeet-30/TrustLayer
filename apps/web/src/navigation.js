@@ -121,7 +121,6 @@ function route() {
       setTool(false);
       if (key === "insights") key = "guide";
     }
-    if (v.srcObject) view();
     $(key).scrollIntoView();
   }
 }
@@ -153,22 +152,20 @@ all("[data-deep]").forEach(
       location.hash = b.dataset.deep;
     }),
 );
-$("tryDeep").onclick = async () => {
-  const still = mode === "deep-image",
-    file = still ? "fake_face_swap.jpg" : "portrait.mp4";
-  view("scan");
-  const id = active;
-  try {
-    const response = await fetch("examples/" + file);
-    if (!response.ok) throw Error("Example unavailable");
-    const content = await response.blob();
-    if (id === active)
-      scan(
-        new File([content], file, { type: still ? "image/jpeg" : "video/mp4" }),
-      );
-  } catch (e) {
-    failed(e, id);
+{
+  const menu=document.querySelector(".toolDrop"), trigger=$("scanLink");
+  let timer;
+  for(const item of [trigger,menu]){
+    item.addEventListener("pointerenter",e=>{
+      clearTimeout(timer);
+      if(e.pointerType==="mouse" && matchMedia("(hover:hover)").matches) menu.open=true;
+    });
+    item.addEventListener("pointerleave",()=>{
+      timer=setTimeout(()=>{if(!menu.matches(":focus-within"))menu.open=false},220);
+    });
   }
-};
+  trigger.addEventListener("focus",()=>menu.open=true);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")menu.open=false});
+}
 window.addEventListener("hashchange", route);
 route();

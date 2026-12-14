@@ -43,6 +43,9 @@ async function scan(f) {
     const media = f;
     if (id !== active) return;
     url = URL.createObjectURL(media);
+    const isImage = f.type.startsWith("image");
+    const check = !isImage ? "video" : deepMode() ? "face" : "none";
+    const signals = {face:check==="face",document:check === "document", samples:[], scans:[]};
     let scores,
       frames = [];
     const describe = (w, h) =>
@@ -60,7 +63,9 @@ async function scan(f) {
       $("meta").textContent = describe(img.naturalWidth, img.naturalHeight);
       img.hidden = false;
       statusLine.textContent = "Analyzing image…";
-      scores = await score(img);
+      scores = await score(img, signals);
+      if (id !== active) return;
+      statusLine.textContent = "Measuring visual patterns…";
     } else {
       const ready = waitVideo("canplay");
       v.src = url;
@@ -96,7 +101,7 @@ async function scan(f) {
           bitmap?.close();
           return;
         }
-        const output = score(bitmap || v);
+        const output = score(bitmap || v, signals);
         bitmap?.close();
         const s = await output;
         if (id !== active) return;
@@ -105,12 +110,12 @@ async function scan(f) {
           "Checked " + (i + 1) + " of " + count + " frames";
         frames.push({ seconds, ai: s[0] + s[1], scores: s });
         s.forEach((x, j) => (scores[j] += x / count));
-        show(scores.map((x) => (x * count) / (i + 1)));
       }
     }
     if (id !== active) return;
     const data = {
       deep: deepMode(),
+      visual: frames.length ? undefined : visualStats(img),
       details: $("meta").textContent,
       name: $("name").textContent,
       date: new Date().toISOString(),
@@ -121,8 +126,13 @@ async function scan(f) {
       frames,
       notice: "Uncalibrated model scores, not proof of authenticity.",
     };
-    if (apiBase) await submitSummary(data, id);
+    if (apiBase) {
+      if (check !== "none") data.check = check;
+      statusLine.textContent = "Preparing report…";
+      await submitSummary(data, id, signals || {});
+    }
     if (id !== active) return;
+    rememberPreview(data,frames.length?v:img);
     finish(data, true);
     if (!frames.length) showMaps(img);
     entries = [data, ...entries].slice(0, 10);
@@ -131,58 +141,6 @@ async function scan(f) {
     failed(e, id);
   }
 }
-async function camera() {
-  view("camera");
-  const id = active;
-  try {
-    let stream = await navigator.mediaDevices.getUserMedia({
-      video: true,
-      audio: false,
-    });
-    if (id !== active) {
-      stream.getTracks().forEach((t) => t.stop());
-      return;
-    }
-    v.srcObject = stream;
-    await v.play();
-    if (id !== active) return;
-    v.hidden = false;
-    processing(true);
-    statusLine.textContent = "Analyzing camera feed…";
-    $("timeline").replaceChildren();
-    while (id === active) {
-      if (!stream.active) throw Error("Camera stopped.");
-      const s = await score(v);
-      if (id !== active) return;
-      processing(false);
-      show(s);
-      statusLine.textContent =
-        "Live frame · " + new Date().toLocaleTimeString();
-      await delay(400);
-    }
-  } catch (e) {
-    failed(
-      e.name === "NotAllowedError"
-        ? Error(
-            "Camera access denied. Allow camera access in your browser or upload a file.",
-          )
-        : e,
-      id,
-    );
-  }
-}
-$("save").onclick = () => {
-  let a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-  );
-  a.download = "trust-layer.json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-};
 window.addEventListener("pagehide", () => {
   if (!$("work").hidden) view();
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && v.srcObject) view();
 });

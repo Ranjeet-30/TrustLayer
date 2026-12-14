@@ -10,7 +10,7 @@ for ref in re.findall(r'(?:src|href)="([^"#?]+)', html):
         raise SystemExit('Missing asset: ' + ref)
 digest = sha256()
 for i in range(6):
-    digest.update((root / 'models' / f'model-{i:02d}').read_bytes())
+    digest.update((root.parents[1] / 'packages/detector/models/onnx' / f'model-{i:02d}').read_bytes())
 if digest.hexdigest() != (root / 'models' / 'SHA256.txt').read_text().strip():
     raise SystemExit('Model checksum mismatch')
 print('Page assets and all six model parts verified.')

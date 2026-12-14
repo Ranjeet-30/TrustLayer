@@ -33,7 +33,7 @@
     [
       "Identity verification|पहचान जाँच|ओळख तपासणी",
       "Review unusual portrait scores and request a fresh capture when needed.|ज़रूरत पर नई तस्वीर माँगें।|आवश्यकतेनुसार नवीन फोटो मागा.",
-      "live",
+      "deep-image",
     ],
     [
       "Marketplace moderators|बाज़ार समीक्षक|बाजार समीक्षक",
@@ -71,11 +71,6 @@
       "deepfake",
       "Deepfake detector|डीपफेक जाँच|डीपफेक तपासणी",
       "Check images and video frames for signs of manipulation.|तस्वीर और वीडियो फ़्रेम जाँचें।|फोटो आणि व्हिडिओ फ्रेम तपासा.",
-    ],
-    [
-      "live",
-      "Live camera|लाइव कैमरा|थेट कॅमेरा",
-      "Score camera frames without recording.|बिना रिकॉर्डिंग कैमरा जाँचें।|रेकॉर्डिंग न करता कॅमेरा तपासा.",
     ],
   ];
   const protection = [

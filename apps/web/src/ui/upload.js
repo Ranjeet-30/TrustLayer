@@ -27,12 +27,6 @@ const modes = {
     "Choose video",
     "video/mp4,video/webm",
   ],
-  live: [
-    "Live camera analysis",
-    "Camera permission required · No recording or audio",
-    "Start camera",
-    "",
-  ],
 };
 modes.deepfake = modes.video;
 modes["deep-image"] = modes.image;
@@ -61,13 +55,11 @@ function selectTool(key) {
     image: "AI Image Detector",
     pdf: "PDF document detector",
     video: "AI Video Detector",
-    live: "Live camera analysis",
   }[key];
   $("toolIntro").textContent = {
     image: "Analyze a photo for signs of AI generation and deepfake edits.",
     video: "Compare model scores across up to 20 sampled frames.",
     pdf: "Inspect document structure, markup and simple USD or INR invoice totals. This check cannot certify authenticity.",
-    live: "Score camera frames locally without recording video or audio.",
   }[key];
   const m = modes[mode];
   $("prompt").textContent = m[0];
@@ -76,14 +68,9 @@ function selectTool(key) {
   $("file").accept = m[3];
   if (key === "image") pickInput("one");
   detectorPage(key);
-  cloud.innerHTML =
-    mode === "live"
-      ? '<use href="#i-live"/>'
-      : mode === "video"
-        ? '<use href="#i-video"/>'
-        : mode === "pdf"
-          ? '<use href="#i-pdf"/>'
-          : cloudPath;
+  const icon = {"deep-image":"image",deepfake:"video",video:"video",pdf:"pdf"}[mode];
+  cloud.classList.toggle("deepIcon",deepMode());
+  cloud.innerHTML=icon ? '<use href="#i-'+icon+'"/>' : cloudPath;
   if (!reduced.matches)
     $("drop").animate(
       [
@@ -97,7 +84,7 @@ for (const b of all("[data-mode]"))
   b.onclick = () => {
     location.hash = b.dataset.mode;
   };
-$("choose").onclick = () => (mode === "live" ? camera() : $("file").click());
+$("choose").onclick = () => $("file").click();
 $("drop").onclick = (e) => {
   if (e.target !== $("choose") && e.target !== $("file")) $("choose").click();
 };
@@ -120,13 +107,12 @@ window.ondrop = (e) => {
     handleFiles([...e.dataTransfer.files]);
 };
 $("reset").onclick = () => view();
-$("print").onclick = () => window.print();
+$("print").onclick = () => downloadAnalysis(report,$("print"));
 $("privacy").onclick = () => {
   $("local").open = true;
   $("local").scrollIntoView({ block: "center" });
 };
 const cases = [
-  ["receipt", "Expense receipt"],
   ["1", "Damaged delivery"],
   ["2", "Vehicle claim"],
   ["5", "Marketplace listing"],
@@ -218,23 +204,22 @@ function detectorPage(key) {
   $("scanner").dataset.type = deepMode() ? "image" : key;
   if (deepMode()) {
     const still = key === "deep-image";
+    if(still)$("prompt").textContent="Drop a tightly cropped face photo here";
     $("pdfCases").hidden = true;
     $("toolTag").textContent = "Deepfake detection";
     $("toolTitle").textContent = "Deepfake detector for videos and images";
     $("toolIntro").textContent =
-      "Review a photo or video for signs of synthetic content. Check the deepfake score alongside the other model scores.";
+      still ? "Experimental face classifier. Use a single cropped face. For scenes, use AI Image Detector." : "Review sampled frames for signs of synthetic content.";
     $("startFile").textContent = still ? "Choose image" : "Choose video";
     $("quickFacts").replaceChildren();
     for (const msg of [
       "Video timestamps and frame scores",
       "Image texture and pixel comparison",
-      "Local analysis without audio",
+
     ])
       line($("quickFacts"), "div", msg);
     for (const b of all("[data-deep]"))
       b.setAttribute("aria-pressed", String(b.dataset.deep === key));
-    $("tryDeep").querySelector("video").hidden = still;
-    $("tryDeep").querySelector("img").hidden = !still;
     return;
   }
   $("pdfCases").hidden = !pdf;
@@ -249,7 +234,7 @@ function detectorPage(key) {
   $("toolIntro").textContent = pdf
     ? "Review invoices, statements and agreements for mismatched totals, document changes and added markup."
     : "Look for signs of AI generation and deepfake edits in photos. Explore the texture map or compare a second copy to see what changed.";
-  $("startFile").textContent = pdf ? "Try it free →" : "Start free analysis →";
+  $("startFile").textContent = pdf ? "Upload PDF" : "Start Analysis →";
   $("choose").textContent = "Upload File";
   $("prompt").textContent = pdf
     ? "or drag and drop your PDF here"
@@ -259,12 +244,12 @@ function detectorPage(key) {
     ? [
         "Page-by-page findings",
         "Invoice checks in USD and INR",
-        "No file upload to a server",
+        apiBase ? "Up to 3 scan previews go to the local API" : "No file upload to a server",
       ]
     : [
         "AI and deepfake scores",
         "Texture map and pixel comparison",
-        "Single and bulk image analysis",
+        "Single image analysis",
       ])
     line($("quickFacts"), "div", detail);
   $("flowTitle").textContent = pdf
@@ -308,109 +293,22 @@ function detectorPage(key) {
     $("steps").append(a);
   });
 }
-function pickInput(kind) {
-  all("[data-input]").forEach((b) =>
-    b.setAttribute("aria-pressed", String(b.dataset.input === kind)),
-  );
-  $("urlForm").hidden = kind !== "url";
-  $("drop").hidden = kind === "url";
-  $("file").multiple = kind === "bulk";
-  $("inputNote").textContent = "";
-  $("choose").textContent = kind === "bulk" ? "Choose images" : "Upload File";
-  $("prompt").textContent =
-    kind === "bulk"
-      ? "Drop up to 10 images here"
-      : "or drag and drop an image here";
-  $("sampleCredit").hidden = $("thumbs").hidden = kind !== "one";
-  if (kind === "url") $("photoURL").focus();
+function pickInput() {
+  $("file").multiple=false;
+  $("inputNote").textContent="";
+  $("choose").textContent="Upload File";
+  $("prompt").textContent="or drag and drop an image here";
 }
-all("[data-input]").forEach(
-  (b) => (b.onclick = () => pickInput(b.dataset.input)),
-);
-async function handleFiles(files) {
-  if (
-    mode === "pdf" &&
-    !files.every((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name))
-  ) {
-    $("inputNote").textContent = "Please choose a PDF.";
-    return;
+function handleFiles(files) {
+  if(files.length && deepMode() && !files[0].type.startsWith(mode==="deep-image"?"image/":"video/")){
+    $("inputNote").textContent=mode==="deep-image"?"Drop an image or switch to Video.":"Drop a video or switch to Image.";return;
   }
-  if (mode !== "image" || !$("file").multiple || files.length === 1)
-    return scan(files[0]);
-  if (
-    files.length > 10 ||
-    files.some(
-      (f) =>
-        !/^image\/(jpeg|png|webp)$/.test(f.type) || !f.size || f.size > 1e8,
-    )
-  ) {
-    $("inputNote").textContent =
-      "Choose up to 10 JPG, PNG or WebP images, each up to 100 MB.";
-    return;
+  if(files.length!==1){$("inputNote").textContent="Choose one file at a time.";return}
+  if(mode==="pdf" && files[0].type!=="application/pdf" && !/\.pdf$/i.test(files[0].name)){
+    $("inputNote").textContent="Please choose a PDF.";return;
   }
-  const results = [];
-  for (const [i, file] of files.entries()) {
-    const pending = scan(file),
-      token = active;
-    $("batch").hidden = false;
-    $("batch").textContent = "Image " + (i + 1) + " / " + files.length;
-    await pending;
-    if (token !== active) return;
-    results.push(file.name + " · " + report.ai.toFixed(1) + "%");
-  }
-  $("batch").replaceChildren();
-  line($("batch"), "b", "Batch AI scores");
-  results.forEach((t) => line($("batch"), "small", t));
-  const h = line($("batch"), "button", "View history");
-  h.onclick = () => $("historyBtn").click();
+  return scan(files[0]);
 }
-$("urlForm").onsubmit = async (e) => {
-  e.preventDefault();
-  const token = active,
-    field = $("photoURL"),
-    submit = e.target.querySelector("button");
-  try {
-    const u = new URL(field.value);
-    if (u.protocol !== "https:" || u.username || u.password) throw Error();
-    submit.disabled = true;
-    $("inputNote").textContent = "Loading image…";
-    const r = await fetch(u, {
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      signal: AbortSignal.timeout(18000),
-    });
-    const type = r.headers.get("content-type")?.split(";")[0];
-    if (
-      !r.ok ||
-      !/^image\/(jpeg|webp|png)$/.test(type) ||
-      Number(r.headers.get("content-length")) > 1e8
-    )
-      throw Error();
-    const reader = r.body.getReader(),
-      parts = [];
-    let size = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.length;
-      if (size > 1e8) {
-        reader.cancel();
-        throw Error();
-      }
-      parts.push(value);
-    }
-    if (active === token && !$("urlForm").hidden) {
-      field.value = "";
-      scan(new File(parts, "Linked image", { type }));
-    }
-  } catch {
-    if (token === active)
-      $("inputNote").textContent =
-        "Could not load this link. Use a direct HTTPS image link or upload the file.";
-  } finally {
-    submit.disabled = false;
-  }
-};
 const chapters = [
   [
     "Local processing",

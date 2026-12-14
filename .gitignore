@@ -55,3 +55,6 @@ service-account*.json
 !/apps/web/examples/doc4.pdf
 !/apps/web/examples/doc5.pdf
 !/apps/web/examples/portrait.mp4
+
+# Research-only data derivatives and fitted weights
+packages/detector/models/pilot/
