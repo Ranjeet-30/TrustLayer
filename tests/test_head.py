@@ -1,4 +1,5 @@
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -32,6 +33,12 @@ class TrainingTest(unittest.TestCase):
             self.assertFalse(np.allclose(result, Detector(train.MODEL).predict(frame)))
             from apps.api.app import main
             from fastapi.testclient import TestClient
+            # The patched application root needs the same base weights as training.
+            weights = root / "packages/detector/models/onnx"
+            weights.mkdir(parents=True)
+            for i in range(6):
+                chunk = f"model-{i:02d}"
+                shutil.copyfile(train.MODEL / chunk, weights / chunk)
             active = root / "research/training/checkpoints/head.json"
             active.parent.mkdir(parents=True)
             active.write_bytes(path.read_bytes())

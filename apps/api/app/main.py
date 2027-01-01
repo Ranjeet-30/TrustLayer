@@ -5,7 +5,7 @@ import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -14,6 +14,9 @@ from packages.detector.inference.runtime import Detector, FRAME_BYTES
 from .schemas.analysis import Sample, summarize
 from .tickets import Tickets, Submission
 from .db.session import archive
+from . import truthscan
+from .limits import install_limits
+from .local_metrics import install_metrics, set_browser_cookie
 from .research import load_models, annotate
 from packages.detector.inference.signals import document, extract
 
@@ -37,13 +40,19 @@ async def local_requests(request: Request, call_next):
     if request.method in {"POST", "DELETE"}:
         origin = request.headers.get("origin")
         if origin and origin != str(request.base_url).rstrip("/"):
+            if request.url.path.startswith("/api/v1/truthscan/"):
+                print("TrustLayer HTTP 403: browser origin mismatch. No provider request.")
+                return JSONResponse({"detail":"TrustLayer blocked a different browser origin. Reopen the app on the API address."},status_code=403)
             return Response(status_code=403)
         limit = FRAME_BYTES + 384*384*4 if request.query_params.get("second")=="true" and request.url.path=="/api/v1/predict" else FRAME_BYTES if request.url.path == "/api/v1/predict" else 65536
+        if request.url.path.startswith("/api/v1/truthscan/"):
+            limit = truthscan.upload_limit(request.headers.get("content-type", ""))
         size = request.headers.get("content-length", "")
-        if not size.isdigit() or len(size) > 8 or int(size) > limit:
+        if not size.isdigit() or len(size) > 9 or int(size) > limit:
             return Response(status_code=413)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     if request.url.path.startswith("/api/"):
@@ -56,9 +65,12 @@ async def local_requests(request: Request, call_next):
             "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
     return response
 
+install_limits(app)
+install_metrics(app)
+
 @app.get("/api/v1/health")
 def health():
-    return {"detectra":app.state.detector.second is not None, "research": {k:v.version for k,v in app.state.pilots.items()}, "model": app.state.detector.version, "engine":"ONNX Runtime CPU", "database_configured":bool(os.getenv("DATABASE_URL"))}
+    return {"truthscan_transport":"direct-v1","workflow":"hybrid-fast","truthscan_configured":truthscan.configured(), "detectra":app.state.detector.second is not None, "research": {k:v.version for k,v in app.state.pilots.items()}, "model": app.state.detector.version, "engine":"ONNX Runtime CPU", "database_configured":bool(os.getenv("DATABASE_URL"))}
 
 @app.post("/api/v1/predict")
 async def predict(request: Request, response: Response, features: bool = False, scan: bool = False):
@@ -94,8 +106,13 @@ def browser_key(request, response):
     token = request.cookies.get("tl_browser")
     if not token:
         token = secrets.token_hex(32)
-        response.set_cookie("tl_browser", token, httponly=True, samesite="strict", max_age=2592000)
+        set_browser_cookie(request, response, token)
     return hashlib.sha256(token.encode()).hexdigest()
+
+def archive_enabled():
+    # Browser history is independent of research data collection.
+    return os.getenv("TL_RESEARCH_ARCHIVE") == "1" and bool(os.getenv("DATABASE_URL"))
+
 
 @app.post("/api/v1/reports")
 def report(payload: Submission, request: Request, response: Response):
@@ -136,7 +153,7 @@ def report(payload: Submission, request: Request, response: Response):
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     result["storage"] = "session"
-    if os.getenv("DATABASE_URL"):
+    if archive_enabled():
         try:
             record = archive(owner, "save",
                              {k:v for k,v in result.items() if k != "storage"})
@@ -144,13 +161,32 @@ def report(payload: Submission, request: Request, response: Response):
         except Exception as error:
             print("Report write failed:", type(error).__name__, getattr(getattr(error,"orig",None),"sqlstate",None))
             result["warning"] = "Database unavailable"
+    duration=request.headers.get("x-video-duration-ms","")
+    truthscan.offer(owner,result,int(duration) if duration.isascii() and duration.isdigit() and len(duration)<=6 else 0)
     return result
+
+
+@app.post("/api/v1/truthscan/{token}")
+@app.get("/api/v1/truthscan/{token}")
+async def review(token: str, request: Request, response: Response, mode: str="generic", fast: bool=False):
+    if not truthscan.configured():
+        raise HTTPException(503,"TruthScan is disabled")
+    owner=browser_key(request,response)
+    if request.method=="POST":
+        if (request.headers.get("origin")!=str(request.base_url).rstrip("/") or
+                request.headers.get("x-truthscan-consent")!="original"):
+            print("TrustLayer HTTP 403: missing origin or upload confirmation. No provider request.")
+            raise HTTPException(403,"TrustLayer could not verify the upload request. Refresh the app and use Start Analysis.")
+        return await run_in_threadpool(truthscan.process,owner,token,await request.body(),
+                                       request.headers.get("content-type",""),mode,fast)
+    return await run_in_threadpool(truthscan.process,owner,token)
+
 
 @app.delete("/api/v1/history/{record_id}")
 def delete_report(record_id: int, request: Request, response: Response):
     if not 0 < record_id < 2**63:
         raise HTTPException(422, "Invalid report ID")
-    if not os.getenv("DATABASE_URL"):
+    if not archive_enabled():
         raise HTTPException(503, "Database unavailable")
     owner = browser_key(request, response)
     try:
@@ -161,7 +197,7 @@ def delete_report(record_id: int, request: Request, response: Response):
 @app.get("/api/v1/history")
 @app.delete("/api/v1/history")
 def history(request: Request, response: Response):
-    if not os.getenv("DATABASE_URL"):
+    if not archive_enabled():
         return {"database":"not configured","reports":[]}
     try:
         key = browser_key(request,response)
@@ -175,6 +211,12 @@ def history(request: Request, response: Response):
 @app.get("/index.html", include_in_schema=False)
 def home():
     page = (WEB/"index.html").read_text(encoding="utf-8")
+    if archive_enabled():
+        page=page.replace("<head>",'<head><meta name="tl-archive" content="enabled">',1)
+    if truthscan.shutil.which("ffmpeg"):
+        page=page.replace("<head>",'<head><meta name="tl-fast" content="1">',1)
+    if truthscan.configured():
+        page=page.replace("<head>",'<head><meta name="tl-online" content="truthscan">',1)
     return HTMLResponse(page.replace("<head>",'<head><meta name="trustlayer-api" content="/api/v1">',1))
 
 @app.get("/{path:path}", include_in_schema=False)

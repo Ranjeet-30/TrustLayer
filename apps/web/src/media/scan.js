@@ -20,7 +20,18 @@ function waitVideo(event) {
     v.onerror = () => done(false);
   });
 }
+let pendingScan;
 async function scan(f) {
+  if (!f) return;
+  const key = JSON.stringify([f.name, f.size, f.type, f.lastModified]);
+  if (pendingScan?.key === key && pendingScan.id === active) return pendingScan.work;
+  const work = analyzeFile(f);
+  const pending = {key, work, id:active};
+  pendingScan = pending;
+  try { return await work; }
+  finally { if (pendingScan === pending) pendingScan = null; }
+}
+async function analyzeFile(f) {
   if (f && (/\.pdf$/i.test(f.name) || f.type === "application/pdf"))
     return inspectPDF(f);
   selectTool(
@@ -35,8 +46,8 @@ async function scan(f) {
   try {
     $("name").textContent = f.name;
     statusLine.textContent = "Reading media…";
-    if (f && (!f.size || f.size > 100000000))
-      throw Error("Choose a nonempty file up to 100 MB.");
+    const sizeError = fileSizeError(f);
+    if (sizeError) throw Error(sizeError);
     if (f && !/^(image\/(jpeg|png|webp)|video\/(mp4|webm))$/.test(f.type))
       throw Error("Choose JPG, PNG, WebP, MP4 or WebM.");
     await validateHeader(f);
@@ -45,7 +56,7 @@ async function scan(f) {
     url = URL.createObjectURL(media);
     const isImage = f.type.startsWith("image");
     const check = !isImage ? "video" : deepMode() ? "face" : "none";
-    const signals = {face:check==="face",document:check === "document", samples:[], scans:[]};
+    const signals = {file:f,face:check==="face",document:check === "document", samples:[], scans:[]};
     let scores,
       frames = [];
     const describe = (w, h) =>
@@ -79,7 +90,8 @@ async function scan(f) {
         v.duration.toFixed(2) +
         " s";
       v.hidden = false;
-      const count = Math.min(20, Math.ceil(v.duration));
+      signals.durationMs=Math.round(v.duration*1000);
+      const count = Math.min(analysisFiles.get(f)?.fast?8:20, Math.ceil(v.duration));
       scores = [0, 0, 0];
       for (let i = 0; i < count; i++) {
         const seconds = (v.duration * (i + 0.5)) / count;
@@ -96,6 +108,18 @@ async function scan(f) {
         if (id !== active) return;
         if (v.readyState < 2)
           throw Error("No decoded frame. Try another video.");
+        const options=analysisFiles.get(f);
+        if(options?.frameFallback && i===Math.floor(count/2)){
+          try{
+            const still=document.createElement("canvas");
+            const scale=Math.min(1,1920/Math.max(v.videoWidth,v.videoHeight));
+            still.width=Math.round(v.videoWidth*scale);
+            still.height=Math.round(v.videoHeight*scale);
+            still.getContext("2d").drawImage(v,0,0,still.width,still.height);
+            options.still=await new Promise(resolve=>still.toBlob(resolve,"image/jpeg",0.95));
+          }catch{options.still=null}
+          if(id!==active)return;
+        }
         const bitmap = await createImageBitmap(v).catch(() => null);
         if (id !== active) {
           bitmap?.close();
@@ -135,8 +159,7 @@ async function scan(f) {
     rememberPreview(data,frames.length?v:img);
     finish(data, true);
     if (!frames.length) showMaps(img);
-    entries = [data, ...entries].slice(0, 10);
-    persist();
+    rememberScan(data);
   } catch (e) {
     failed(e, id);
   }

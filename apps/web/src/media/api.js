@@ -1,8 +1,13 @@
 // Only the FastAPI launcher inserts this marker. Both launchers run FastAPI.
 const apiBase = document.querySelector('meta[name="trustlayer-api"]')?.content;
 const engineBadge = document.createElement("a");
+if (researchArchive) {
+  const note = document.createElement("p");
+  note.textContent = "Research archiving is enabled. Clearing browser history does not erase archived reports.";
+  $("inputNote").after(note);
+}
 if (apiBase) {
-  engineBadge.href = apiBase + "/history";
+  engineBadge.href = "#historyWindow";
   engineBadge.onclick = event => { event.preventDefault(); $("historyBtn").click(); };
   engineBadge.rel = "noopener";
   engineBadge.style.cssText = "position:fixed;bottom:8px;left:8px;background:#10243b;color:white;padding:8px 14px;border-radius:20px;font:13px system-ui;z-index:9999";
@@ -15,7 +20,8 @@ async function inferPixels(pixels, query) {
     method: "POST", headers: {"Content-Type": "application/octet-stream"},
     body: pixels, signal: AbortSignal.timeout(60000)
   });
-  if (!res.ok) throw Error("Local inference failed. Check the API terminal.");
+  if (res.status === 429) throw Error("Too many scans. Wait a minute and retry.");
+  if (!res.ok) throw Error("Analysis failed. Check the connection and retry.");
   return res.json();
 }
 
@@ -46,8 +52,8 @@ async function submitSummary(report, token, signals = {}) {
   evidence.scans = signals.scans || [];
   try {
     const res = await fetch(apiBase + "/reports", {
-      method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(evidence), signal:AbortSignal.timeout(10000)
+      method:"POST", headers:{"Content-Type":"application/json",...(signals.durationMs?{"X-Video-Duration-Ms":String(signals.durationMs)}:{})},
+      body:JSON.stringify(evidence), signal:AbortSignal.timeout(18000)
     });
     if (!res.ok) throw Error("Report rejected");
     const result = await res.json();
@@ -58,7 +64,8 @@ async function submitSummary(report, token, signals = {}) {
       report.base_scores=result.base_scores;
       delete report.check;
     }
-    if (result.id) report.recordId = result.id;
+
+    if (researchArchive && result.id) report.recordId = result.id;
     report.frame_sha256=result.frame_sha256;
     if(result.frame_sha256) report.evidence=result.evidence;
     if (result.model) report.model = result.model;
@@ -66,9 +73,22 @@ async function submitSummary(report, token, signals = {}) {
     if (result.scan_models) report.scanModels = result.scan_models;
     if (result.kind === "pdf") report.count = result.count;
     else Object.assign(report, {scores:result.scores, ai:result.ai});
+    if(result.review_ticket)await completeAnalysis(report,token,signals.file,result.review_ticket);
+    else if(result.frame_ticket && analysisFiles.get(signals.file)?.still){
+      await completeAnalysis(report,token,signals.file,result.frame_ticket,true);
+    }
+    else if(analysisFiles.has(signals.file)){
+      report.onlineNote=result.review_note||"Local only · TruthScan unavailable.";
+      analysisFiles.delete(signals.file);
+    }
+    if(token!==active)return;
     engineBadge.textContent = result.id ? "Saved to history ↗"
-      : result.warning ? "Database unavailable · Tab only" : "FastAPI · Tab only";
+      : result.warning ? "Research archive unavailable" : "Scan history ↗";
+    
   } catch {
+    if(analysisFiles.has(signals.file))report.onlineNote="Local only · Report submission failed.";
     if (token === active) engineBadge.textContent = "Report not confirmed · Check history ↗";
   }
 }
+
+$("providerNotice").hidden = !document.querySelector('meta[name="tl-online"]');

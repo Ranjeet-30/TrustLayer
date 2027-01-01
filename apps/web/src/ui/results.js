@@ -1,6 +1,6 @@
 function show(scores) {
   $("result").hidden = false;
-  $("scoreTitle").textContent = "Combined AI score";
+  $("scoreTitle").textContent = "Artificial + Deepfake score";
   const value = scores[0] + scores[1];
   $("score").textContent = value.toFixed(1) + "%";
   $("ring").style.setProperty("--ai", value + "%");
@@ -28,13 +28,19 @@ function show(scores) {
 function finish(data, seek = false) {
   processing(false);
   report = data;
+  truthPanel(data);
   show(data.scores);
-  const primary=generationOnly(data);
+  const primary=generationOnly(data)||!!data.truthscan;
   $("bars").style.display=primary?"none":"";
+  if(!primary&&data.frames.length){
+    $("scoreTitle").textContent="Highest local class";
+    $("score").textContent=primaryScore(data).toFixed(1)+"%";
+    $("ring").style.setProperty("--ai",primaryScore(data)+"%");
+  }
   if(primary){
-    $("scoreTitle").textContent="AI generation score";
-    $("score").textContent=data.detectra.toFixed(1)+"%";
-    $("ring").style.setProperty("--ai",data.detectra+"%");
+    $("scoreTitle").textContent=data.truthscan?"Analysis score":"AI generation score";
+    $("score").textContent=primaryScore(data).toFixed(1)+"%";
+    $("ring").style.setProperty("--ai",primaryScore(data)+"%");
   }
   $("name").textContent = data.name;
   $("print").hidden=false;
@@ -42,7 +48,7 @@ function finish(data, seek = false) {
   v.controls = seek && data.frames.length > 0;
   $("reset").textContent = "New scan";
   statusLine.textContent = data.frames.length
-    ? "Average of " +
+    ? "Local comparison based on " +
       data.frames.length +
       " frames" +
       (seek ? " · Select a timestamp to preview." : "")
@@ -56,11 +62,11 @@ function finish(data, seek = false) {
   explainScan(data, evidence);
   const quick=$("quickRead");
   quick.replaceChildren();
-  if(Number.isFinite(data.detectra))tlMetric(quick,"Detectra · generation",data.detectra.toFixed(1)+"%");
+
   if(data.frames.length){
-    const sorted=[...data.frames].sort((a,b)=>a.ai-b.ai);
-    for(const [key,f] of [["Peak",sorted.at(-1)],["Lowest",sorted[0]]])
-      tlMetric(quick,key+" at "+f.seconds.toFixed(2)+" s",f.ai.toFixed(1)+"%");
+    if(data.truthscan)tlMetric(quick,"TruthScan video","Completed");
+    else tlMetric(quick,"Analysis method",data.frameReview?"Local + frame":"Local only");
+    if(Number.isFinite(data.detectra))tlMetric(quick,"Detectra v3 · generation",data.detectra.toFixed(1)+"%");
   }else if(data.visual){
     tlMetric(quick,"Brightness",data.visual.brightness.toFixed(1)+" / 255");
     tlMetric(quick,"Contrast",data.visual.contrast.toFixed(1));
@@ -156,14 +162,21 @@ function scanSummary(r) {
     tlMetric(strip,"Identification",verdict(r));
     return;
   }
-  const primary=generationOnly(r), value=primary?r.detectra:Math.max(...r.scores);
-  const card = tlMetric(strip,primary?"AI generation score":"Top class score",value.toFixed(1)+"%");
+  if(!r.truthscan&&r.frames?.length&&verdict(r)==="Inconclusive"){
+    tlMetric(strip,"Classification","Inconclusive");
+    tlMetric(strip,"Full video check","Local only");
+    tlMetric(strip,"Frames sampled",r.frames.length);
+    return;
+  }
+  const primary=generationOnly(r), value=primaryScore(r);
+  const card = tlMetric(strip,r.truthscan?(r.truthscan.mode==="faceswap"?"Face swap score":"AI score"):primary?"AI generation score":"Top class score",value.toFixed(1)+"%");
   const track = line(card,"div","");
   track.className = "tlTrack";
   const bar = line(track,"i","");
   bar.style.background = tlPalette[scoreBand(r)];
   bar.style.width = Math.max(0,Math.min(100,value))+"%";
   tlMetric(strip,"Classification",verdict(r));
+  if(r.truthscan)return tlMetric(strip,"Analysis method","Hybrid");
   if(primary)return tlMetric(strip,"Detector","Detectra v3");
   tlMetric(strip,r.frames.length?"Frames sampled":"Highest individual class",r.frames.length || labels[r.scores.indexOf(Math.max(...r.scores))]);
 }
@@ -190,7 +203,7 @@ function visualStats(source) {
 }
 function explainScan(r, box) {
   const video = r.frames.length>0;
-  line(box,"h3",video?"Detailed video analysis":"Detailed image analysis");
+  line(box,"h3",video?"Local video analysis":"Local image analysis");
   line(box,"h4","How to read the result");
   if(generationOnly(r)){
     line(box,"p","Detectra scored the central crop "+r.detectra.toFixed(1)+"% for generation. Below 20% suggests a photograph, 80% or higher suggests synthetic content. The middle range is inconclusive. These provisional bands cannot rule out editing or face swaps.");
@@ -211,7 +224,7 @@ function explainScan(r, box) {
   if(video){
     const ranked=[...r.frames].sort((a,b)=>a.ai-b.ai);
     for(const [label,f] of [["Peak",ranked.at(-1)],["Lowest",ranked[0]]])
-      line(box,"p",label+" AI score · "+f.ai.toFixed(1)+"% at "+f.seconds.toFixed(2)+" s");
+      line(box,"p",label+" combined class score · "+f.ai.toFixed(1)+"% at "+f.seconds.toFixed(2)+" s");
     line(box,"p",ranked.filter(f=>f.ai>=80).length+" of "+ranked.length+
       " samples reached 80%. Brief edits between samples can be missed. Audio was not checked.");
   } else if(r.visual){

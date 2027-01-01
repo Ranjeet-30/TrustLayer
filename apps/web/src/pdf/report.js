@@ -6,8 +6,8 @@ async function inspectPDF(file) {
   scanPending(true);
   statusLine.textContent = "Reading PDF…";
   try {
-    if (!file.size || file.size > 25000000)
-      throw Error("Choose a nonempty PDF up to 25 MB.");
+    const sizeError = fileSizeError(file);
+    if (sizeError) throw Error(sizeError);
     await validateHeader(file, "application/pdf");
     const reader = await import("./documents.js");
     if (id !== active) return;
@@ -49,15 +49,14 @@ async function inspectPDF(file) {
         }
       }
       if (id !== active) return;
-      await submitSummary(result.report, id, {scans});
+      await submitSummary(result.report, id, {scans,file});
     }
     if (id !== active) return;
     result.report.count = result.report.notes.length + result.report.pages.reduce((n,p) => n + p.findings.length, 0);
     pdfDoc = result.doc;
     rememberDocument(result.report,result.doc,reader);
     showPDF(result.report);
-    entries = [result.report, ...entries].slice(0, 10);
-    persist();
+    rememberScan(result.report);
   } catch (e) {
     if (id !== active) return;
     console.warn(e);
@@ -73,29 +72,30 @@ async function inspectPDF(file) {
 function showPDF(data) {
   processing(false);
   report = data;
+  truthPanel(data);
   pageIndex = 0;
   $("name").textContent = data.name;
   $("meta").textContent = data.details;
-  statusLine.textContent = "Detailed PDF analysis · "+data.pages.length+" page(s)";
+  statusLine.textContent = (data.truthscan?"TruthScan PDF check completed":"Local PDF checks only")+" · "+data.pages.length+" page(s)";
   $("print").hidden = $("documentReport").hidden = false;
   $("reset").textContent = "New scan";
   const box = $("documentReport");
   box.replaceChildren();
   scanSummary(data);
-  const final=line(box,"div","Final result");
+  const final=line(box,"div",data.truthscan?"TruthScan verdict":"Local screening");
   final.className="tlFinal";
   final.dataset.tone=tlTone(verdict(data));
   line(final,"b",verdict(data)+" · screening estimate");
   const reason=line(box,"section","");
-  line(reason,"h4","Detailed reasoning");
-  line(reason,"p",verdict(data)==="Arithmetic mismatch"?
+  line(reason,"h4","Local document checks");
+  line(reason,"p",localVerdict(data)==="Arithmetic mismatch"?
     "A stated total differs from the extracted subtotal plus tax. Check discounts, fees and the original before concluding that a value was changed.":
     data.count?"The checks found items for manual review. See the affected pages below.":
     "No supported structural anomaly was detected. This does not verify the issuer or rule out prior edits.");
   if(/reportlab|pymupdf|fpdf/i.test(data.meta.producer+" "+data.meta.creator))
     line(reason,"p","PDF creation software · "+data.meta.producer+". Automated PDF creation alone cannot establish AI authorship or tampering.").className="tlInfo";
   const indicators=line(box,"section","");
-  line(indicators,"h4","Key indicators");
+  line(indicators,"h4","Local page findings");
   const flagged = data.pages.filter(p => p.findings.length).length;
   const reviewPages = data.pages.filter(p => p.findings.length).map(p => p.page);
   if (reviewPages.length) line(indicators,"p","Review pages " + reviewPages.join(", "));
@@ -236,7 +236,7 @@ function packReport(images){
   }
   add("%PDF-1.4\n");
   object("<< /Type /Catalog /Pages 2 0 R >>");
-  object("<< /Type /Pages /Count 2 /Kids [3 0 R 6 0 R] >>");
+  object("<< /Type /Pages /Count "+images.length+" /Kids ["+images.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"] >>");
   images.forEach(({width,height,bytes},i)=>{
     const id=3+3*i;
     object("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Img "+(id+1)+" 0 R >> >> /Contents "+(id+2)+" 0 R >>");
@@ -245,9 +245,9 @@ function packReport(images){
     object("<< /Length "+paint.length+" >>",paint);
   });
   const xref=size;
-  add("xref\n0 9\n0000000000 65535 f \n");
+  add("xref\n0 "+offset.length+"\n0000000000 65535 f \n");
   for(const pos of offset.slice(1))add(String(pos).padStart(10,"0")+" 00000 n \n");
-  add("trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+  add("trailer\n<< /Size "+offset.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
   return new Blob(parts,{type:"application/pdf"});
 }
 async function buildReport(r,preview){
@@ -293,7 +293,7 @@ async function buildReport(r,preview){
     text("Analyzed "+when+"   ·   "+(r.stored?"Saved summary":"Analysis report"),44,111,507,10,false,muted);
     rect(44,789,507,1,"#d6e1ef");
     text("TrustLayer    /    "+kind+" detection",44,809,390,9,true,muted);
-    text(num+"  /  2",516,809,42,9,true,blue);
+    text(num+"  /  "+(r.truthscan?3:2),516,809,42,9,true,blue);
   }
   const images=[];
   async function capture(){
@@ -303,9 +303,9 @@ async function buildReport(r,preview){
   }
   page(1,pdf?"PDF forensic report":kind+" detection report");
   rect(44,129,507,50,tint);
-  text(pdf?"DOCUMENT SCREENING":"MODEL CLASSIFICATION",57,149,260,8,true,accent);
+  text(r.truthscan?"TRUSTLAYER   /   HYBRID ANALYSIS":pdf?"DOCUMENT SCREENING":"MODEL CLASSIFICATION",57,149,260,8,true,accent);
   text(result,57,168,300,14,true,accent);
-  text(pdf?n+" page(s)":generationOnly(r)?pct(r.detectra)+" generation":pct(Math.max(...r.scores))+" top class",393,160,145,13,true,accent);
+  text(pdf?n+" page(s)":r.truthscan?pct(r.truthscan.score):generationOnly(r)?pct(r.detectra)+" generation":pct(Math.max(...r.scores))+" top class",393,160,145,13,true,accent);
   heading(pdf?"Document preview   /   Page 1":video?"Video preview   /   Sampled frame":"Original image",207);
   rect(44,220,507,250);
   if(preview){
@@ -329,7 +329,7 @@ async function buildReport(r,preview){
     text(key,58,y,110,9,true,muted);text(val,173,y,361,9.5,false,ink,i?2:3);
   });
   await capture();
-  page(2,pdf?"Structural forensics":video?"Video frame analysis":"Detailed image analysis");
+  page(2,pdf?"Local structural checks":video?"Local video analysis":"Local image analysis");
   if(pdf){
     const findings=[...(r.notes||[]),...pages.flatMap(p=>p.findings.map(s=>"Page "+p.page+" · "+s))];
     const checked=pages.filter(p=>p.math);
@@ -366,8 +366,8 @@ async function buildReport(r,preview){
     });
     heading("Detailed reasoning",316);
     rect(44,329,507,90);
-    text((generationOnly(r)?"Detectra generation score "+pct(r.detectra)+". Below 20% suggests photographic origin, 80% or more suggests generation. Edits and swaps remain possible. ":Number.isFinite(r.detectra)?"Detectra generation score "+pct(r.detectra)+". Both models must agree on generation or real above 50%. ":"Single classifier. A single class must exceed 50%. ")+"Result: "+result+". "+(video?"Scores are averaged over sampled frames. Brief edits between samples may be missed. Audio was not checked.":"The classifier cannot identify a specific generator or prove where an edit occurred."),57,352,476,10,false,ink,4);
-    heading(video?"AI score over time":"Key indicators",450);
+    text((generationOnly(r)?"Detectra generation score "+pct(r.detectra)+". Below 20% suggests photographic origin, 80% or more suggests generation. Edits and swaps remain possible. ":Number.isFinite(r.detectra)?"Detectra generation score "+pct(r.detectra)+". Both models must agree on generation or real above 50%. ":"Single classifier. A single class must exceed 50%. ")+"Local result: "+localVerdict(r)+". "+(video?"Scores are averaged over sampled frames. Brief edits between samples may be missed. Audio was not checked.":"The classifier cannot identify a specific generator or prove where an edit occurred."),57,352,476,10,false,ink,4);
+    heading(video?"Local frames · Artificial + Deepfake":"Key indicators",450);
     if(video&&frames.length){
       rect(44,465,507,138);
       frames.forEach((f,i)=>{
@@ -385,10 +385,23 @@ async function buildReport(r,preview){
       });
       text("Measured on a 224 × 224 preview. Lighting and compression affect these values.",44,614,507,10,false,muted,2);
     }else text("Detailed measurements were not retained in this summary.",44,484,507,10,false,muted);
+    if(video)text(r.frameReview?"TruthScan image only · "+truthLines(r.frameReview)[0]+" on one frame. No full video result.":r.truthscan?"TruthScan video analysis completed.":"Local video analysis only.",44,670,507,9,true,muted);
     text("Model   /   "+(r.model||"Not retained"),44,689,507,9,true,blue,2);
   }
+  if(!pdf&&Number.isFinite(r.detectra))text("Detectra v3 training sources include CommunityForensics-Small, WildRF (train) and WikiArt.",44,720,507,9,false,muted);
   rect(44,733,507,43);
   text(pdf?"Screening only. Compare the original against a trusted issuer copy before making a decision.":"Scores are model estimates, not calibrated probabilities or proof of authenticity. Review the original before making a decision.",56,750,480,9,false,muted,2);
   await capture();
+  if(r.truthscan){
+    page(3,"Analysis comparison");
+    let y=158;
+    for(const item of [comparison(r),...truthLines(r.truthscan)]){
+      const rows=Math.min(8,Math.ceil(item.length/76)+1);
+      text(item,44,y,507,10,false,ink,rows);
+      y+=rows*14+7;
+    }
+    text("Final verdict from TruthScan. Local checks are shown separately for comparison.",44,757,507,9,false,muted);
+    await capture();
+  }
   return packReport(images);
 }
