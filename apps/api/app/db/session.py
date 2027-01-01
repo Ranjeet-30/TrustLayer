@@ -27,6 +27,9 @@ def archive(owner, action, result=None):
             if not conn.execute(text("SELECT result=CAST(:result AS jsonb) FROM trust_reports WHERE owner_hash=:owner AND id=:id"), dict(args,id=key)).scalar_one():
                 raise RuntimeError("Report verification failed")
             return key
+        if action in ("truthscan","frameReview"):
+            args.update(id=result["id"],data=json.dumps({action:result["value"]}))
+            return conn.execute(text("UPDATE trust_reports SET result=result || CAST(:data AS jsonb) WHERE owner_hash=:owner AND id=:id"),args).rowcount
         if action=='remove':
             return conn.execute(text('DELETE FROM trust_reports WHERE owner_hash=:owner AND id=:id'),
                                 {'owner': owner, 'id': result}).rowcount

@@ -63,7 +63,7 @@
   const faq = [
     [
       "Does it cost anything to check a photo or PDF?|तस्वीर या PDF की जाँच का कितना शुल्क है?|फोटो किंवा PDF तपासणीसाठी किती शुल्क आहे?",
-      "There’s no per-scan charge in this preview. You can check a single receipt or review several claims without buying credits. Each PDF can contain up to 50 pages and must be under 25 MB.|इस प्रीव्यू में हर जाँच मुफ़्त है। एक रसीद या कई दावों की जाँच के लिए क्रेडिट खरीदने की ज़रूरत नहीं है। हर PDF 50 पेज और 25 MB तक की हो सकती है।|या आवृत्तीत तपासणी मोफत आहे. एक पावती किंवा अनेक दावे तपासण्यासाठी क्रेडिट विकत घ्यावे लागत नाही. प्रत्येक PDF जास्तीत जास्त 50 पाने आणि 25 MB ची असावी.",
+      "Local checks do not require provider credits. Optional TruthScan review may use credits. Choose one file per scan. PDFs can be up to 25 MB and 50 pages.|स्थानीय जाँच में क्रेडिट नहीं लगते। वैकल्पिक TruthScan जाँच में क्रेडिट लग सकते हैं। एक बार में एक फ़ाइल चुनें। PDF की सीमा 25 MB और 50 पेज है।|स्थानिक तपासणीला क्रेडिट लागत नाहीत. पर्यायी TruthScan तपासणीला क्रेडिट लागू शकतात. एका वेळी एक फाइल निवडा. PDF मर्यादा 25 MB आणि 50 पाने आहे.",
     ],
     [
       "How can I spot a fake photo, an altered receipt or a forged PDF?|नकली तस्वीर, बदली हुई रसीद या जाली PDF कैसे पहचानें?|बनावट फोटो, बदललेली पावती किंवा खोटी PDF कशी ओळखावी?",
@@ -71,7 +71,7 @@
     ],
     [
       "Can I check a claim while the customer is waiting?|क्या ग्राहक के इंतज़ार करते समय दावा जाँच सकते हैं?|ग्राहक थांबलेला असताना दावा तपासता येईल का?",
-      "Yes. You can start a scan in your browser. The first media scan downloads about 98 MB, so it helps to run a gallery example before a busy shift. Later scans depend on your device, file size and page count.|हाँ। ब्राउज़र में जाँच शुरू करें। पहली मीडिया जाँच में लगभग 98 MB डाउनलोड होता है। पहले गैलरी का एक उदाहरण चला लें। बाद की जाँच का समय डिवाइस, फ़ाइल और पेजों पर निर्भर है।|हो. ब्राउझरमध्ये तपासणी सुरू करा. पहिल्या मीडिया तपासणीसाठी सुमारे 98 MB डाउनलोड होतो. आधी गॅलरीतील उदाहरण तपासा. पुढील वेळ उपकरण, फाइलचा आकार आणि पानांच्या संख्येवर अवलंबून असतो.",
+      "Scan time depends on file size, device speed and server availability.|समय फ़ाइल के आकार, डिवाइस और सर्वर पर निर्भर है।|वेळ फाइलचा आकार, उपकरण आणि सर्व्हरवर अवलंबून असतो.",
     ],
     [
       "Can I use TrustLayer beyond refund claims?|क्या इसका उपयोग रिफंड के अलावा भी कर सकते हैं?|परताव्याच्या दाव्यांव्यतिरिक्त याचा वापर करता येतो का?",
@@ -91,7 +91,7 @@
     ],
     [
       "Where do customer files and scan reports go?|ग्राहकों की फ़ाइलें और रिपोर्ट कहाँ रहती हैं?|ग्राहकांच्या फाइल आणि अहवाल कुठे राहतात?",
-      "Original files stay on this device. In API mode resized frames go to local Python. Optional PostgreSQL history stores numeric summaries separately from tab history.|मूल फ़ाइल इसी डिवाइस पर रहती है। API मोड में छोटे फ्रेम स्थानीय Python को भेजे जाते हैं। PostgreSQL में सारांश अलग से सहेजे जा सकते हैं।|मूळ फाइल याच उपकरणावर राहते. API मोडमध्ये लहान फ्रेम स्थानिक Python कडे जातात. PostgreSQL मध्ये सारांश स्वतंत्रपणे साठवता येतात.",
+      "The server receives scan data for analysis. When enabled, Start Analysis sends the file to TruthScan. Fast video sends a smaller silent copy. This profile saves 10 summaries with filenames. Clear history on shared devices.|सर्वर जाँच डेटा लेता है। अनुमति पर मूल फ़ाइल TruthScan को जाती है। इस ब्राउज़र में नाम सहित 10 सारांश रहते हैं।|सर्व्हर तपासणीचा डेटा घेतो. संमतीने मूळ फाइल TruthScan ला जाते. या ब्राउझरमध्ये नावासह 10 सारांश राहतात.",
     ],
   ];
   let page = $("insights").hidden ? "home" : deepMode() ? "deepfake" : mode;
@@ -103,7 +103,7 @@
       ],
       [
         "Which images can I use?|कौन सी तस्वीरें जाँच सकते हैं?|कोणते फोटो वापरता येतील?",
-        "Choose JPG, PNG or WebP files up to 100 MB and 32 megapixels.|JPG, PNG या WebP 100 MB और 32 मेगापिक्सेल तक। एक साथ दस तस्वीरें जाँच सकते हैं। लिंक के लिए HTTPS और ब्राउज़र अनुमति ज़रूरी है।|JPG, PNG किंवा WebP 100 MB आणि 32 मेगापिक्सेलपर्यंत. एकावेळी दहा फोटो तपासता येतात. HTTPS लिंकला ब्राउझरची परवानगी हवी.",
+        "Choose one JPG, PNG or WebP up to 30 MB and 32 megapixels.|एक JPG, PNG या WebP चुनें (30 MB और 32 मेगापिक्सेल तक)।|एक JPG, PNG किंवा WebP निवडा (30 MB आणि 32 मेगापिक्सेलपर्यंत).",
       ],
       [
         "Does the heatmap identify an edit?|क्या हीटमैप बदलाव दिखाता है?|हीटमॅप बदल दाखवतो का?",
@@ -144,7 +144,7 @@
     ],
     [
       "What files can I check?|कौन सी फ़ाइलें जाँच सकते हैं?|कोणत्या फाइल तपासता येतात?",
-      "Use MP4 or WebM up to 10 minutes, or JPG, PNG and WebP images up to 32 megapixels. Files must be at most 100 MB and playable in your browser.|MP4 या WebM 10 मिनट तक। JPG, PNG, WebP 32 मेगापिक्सेल तक। अधिकतम 100 MB।|MP4 किंवा WebM 10 मिनिटांपर्यंत. JPG, PNG, WebP 32 मेगापिक्सेलपर्यंत. कमाल 100 MB.",
+      "MP4 or WebM videos up to 100 MB and 10 minutes. JPG, PNG or WebP images up to 30 MB and 32 megapixels.|MP4 या WebM वीडियो 100 MB और 10 मिनट तक। JPG, PNG या WebP तस्वीरें 30 MB और 32 मेगापिक्सेल तक।|MP4 किंवा WebM व्हिडिओ 100 MB आणि 10 मिनिटांपर्यंत. JPG, PNG किंवा WebP फोटो 30 MB आणि 32 मेगापिक्सेलपर्यंत.",
     ],
     faq[2],
     faq[5],
@@ -321,8 +321,9 @@ Basic Analysis|सामान्य जाँच|सामान्य तप�
 Paste URL|URL डालें|URL पेस्ट करा
 Bulk Analysis|एक साथ जाँच|एकत्र तपासणी
 Direct image URL|तस्वीर का सीधा लिंक|फोटोची थेट लिंक
-Choose images|तस्वीरें चुनें|फोटो निवडा
-Drop up to 10 images here|10 तक तस्वीरें डालें|10 पर्यंत फोटो टाका
+JPG, PNG or WebP · Up to 30 MB|JPG, PNG या WebP · 30 MB तक|JPG, PNG किंवा WebP · 30 MB पर्यंत
+Last 30 days|पिछले 30 दिन|मागील 30 दिवस
+All saved scans|सभी सहेजी गई जाँचें|सर्व जतन केलेल्या तपासण्या
 Platform|प्लैटफ़ॉर्म|प्लॅटफॉर्म
 Resources|संसाधन|संसाधने
 History|इतिहास|इतिहास
@@ -338,7 +339,7 @@ before you trust it.|सबूत जाँचें।|पुरावे त�
 Spot signs of AI manipulation in images and videos. Check PDF invoices for inconsistent totals, annotations and changes to file metadata.|तस्वीरों और वीडियो में AI से किए बदलावों के संकेत खोजें। PDF बिल में राशि, टिप्पणियाँ और मेटाडेटा जाँचें।|फोटो आणि व्हिडिओमध्ये AI ने केलेल्या बदलांचे संकेत शोधा. PDF बिलातील रक्कम, टिप्पण्या आणि मेटाडेटा तपासा.
 Analyze media|मीडिया जाँचें|मीडिया तपासा
 Check a PDF|PDF जाँचें|PDF तपासा
-Original files stay on this device|मूल फ़ाइलें इसी डिवाइस पर रहती हैं|मूळ फाइल याच उपकरणावर राहते
+Local by default · TruthScan upload is optional|स्थानीय जाँच · TruthScan वैकल्पिक|स्थानिक तपासणी · TruthScan ऐच्छिक
 Expense receipt|खर्च की रसीद|खर्चाची पावती
 Source|स्रोत|स्रोत
 Metadata|मेटाडेटा|मेटाडेटा
@@ -381,7 +382,7 @@ Drop a PDF here|यहाँ PDF डालें|इथे PDF टाका
 Drop an image here|यहाँ तस्वीर डालें|इथे फोटो टाका
 Drop a video here|यहाँ वीडियो डालें|इथे व्हिडिओ टाका
 Learn more|और जानें|अधिक माहिती
-Files stay on your device|फ़ाइल आपके डिवाइस पर रहती है|फाइल तुमच्या उपकरणावर राहते
+Local and online analysis|TruthScan को भेजने तक फ़ाइल स्थानीय रहती है|TruthScan कडे पाठवेपर्यंत फाइल स्थानिक राहते
 Media forensics|मीडिया जाँच|मीडिया तपासणी
 Scan history|जाँच इतिहास|तपासणी इतिहास
 Open scan history|जाँच इतिहास खोलें|तपासणी इतिहास उघडा

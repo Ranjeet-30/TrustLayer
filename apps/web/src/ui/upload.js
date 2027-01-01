@@ -17,7 +17,7 @@ const modes = {
   ],
   image: [
     "Drop an image here",
-    "JPG, PNG or WebP · Up to 100 MB",
+    "JPG, PNG or WebP · Up to 30 MB",
     "Choose image",
     "image/png,image/jpeg,image/webp",
   ],
@@ -40,6 +40,7 @@ function currentTool() {
   return mode;
 }
 function selectTool(key) {
+  clearStaged();
   if (key === "video") key = "deepfake";
   $("deepInput").hidden = !["deepfake", "deep-image"].includes(key);
   $("frameInfo").hidden = true;
@@ -49,6 +50,19 @@ function selectTool(key) {
   $("file").multiple = false;
   $("inputNote").textContent = "";
   mode = key;
+  $("videoOptions").hidden=key!=="deepfake"||!document.querySelector('meta[name="tl-online"]');
+  $("videoOptions").open=false;
+  $("reviewMode").value="generic";
+  $("fastLabel").hidden=!document.querySelector('meta[name="tl-fast"]');
+  $("fastVideo").checked=false;
+  $("fastVideo").disabled=false;
+  $("fastVideo").onchange=()=>{$("fastVideo").dataset.manual="yes"};
+  delete $("fastVideo").dataset.manual;
+  $("reviewMode").onchange=()=>{
+    $("fastVideo").disabled=$("reviewMode").value==="faceswap";
+    if($("fastVideo").disabled)$("fastVideo").checked=false;
+    else if(!$("fastVideo").dataset.manual)$("fastVideo").checked=$("fastVideo").dataset.large==="yes";
+  };
   for (const b of all("[data-mode]"))
     b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
   $("toolTitle").textContent = {
@@ -121,7 +135,7 @@ const cases = [
 for (const [key, title] of cases) {
   const btn = document.createElement("button");
   btn.innerHTML =
-    '<div><img alt="" src="assets/images/' +
+    '<div><img loading="lazy" decoding="async" alt="" src="assets/images/' +
     key +
     '.webp"></div><b>' +
     title +
@@ -181,6 +195,8 @@ function exampleBtn(parent, key, base, title) {
   const b = document.createElement("button"),
     pdf = key === "pdf";
   const pic = document.createElement("img");
+  pic.loading = "lazy";
+  pic.decoding = "async";
   pic.src = "examples/" + base + (pdf ? ".png" : ".jpg");
   pic.alt = "";
   b.append(pic);
@@ -234,7 +250,7 @@ function detectorPage(key) {
   $("toolIntro").textContent = pdf
     ? "Review invoices, statements and agreements for mismatched totals, document changes and added markup."
     : "Look for signs of AI generation and deepfake edits in photos. Explore the texture map or compare a second copy to see what changed.";
-  $("startFile").textContent = pdf ? "Upload PDF" : "Start Analysis →";
+  $("startFile").textContent = pdf ? "Upload PDF" : "Choose image";
   $("choose").textContent = "Upload File";
   $("prompt").textContent = pdf
     ? "or drag and drop your PDF here"
@@ -244,7 +260,7 @@ function detectorPage(key) {
     ? [
         "Page-by-page findings",
         "Invoice checks in USD and INR",
-        apiBase ? "Up to 3 scan previews go to the local API" : "No file upload to a server",
+        apiBase ? "Up to 3 page previews may be analyzed by the server" : "No file upload to a server",
       ]
     : [
         "AI and deepfake scores",
@@ -300,6 +316,7 @@ function pickInput() {
   $("prompt").textContent="or drag and drop an image here";
 }
 function handleFiles(files) {
+  clearStaged();
   if(files.length && deepMode() && !files[0].type.startsWith(mode==="deep-image"?"image/":"video/")){
     $("inputNote").textContent=mode==="deep-image"?"Drop an image or switch to Video.":"Drop a video or switch to Image.";return;
   }
@@ -307,7 +324,9 @@ function handleFiles(files) {
   if(mode==="pdf" && files[0].type!=="application/pdf" && !/\.pdf$/i.test(files[0].name)){
     $("inputNote").textContent="Please choose a PDF.";return;
   }
-  return scan(files[0]);
+  const error = fileSizeError(files[0]);
+  if (error) { $("inputNote").textContent = error; return; }
+  return stageAnalysis(files[0]);
 }
 const chapters = [
   [

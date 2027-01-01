@@ -1,6 +1,8 @@
 """Compare local public assets against the trusted release inventory."""
 from hashlib import sha256
 import json
+import re
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -8,9 +10,45 @@ WEB = ROOT / "apps" / "web"
 MODEL = ROOT / "packages/detector/models/onnx"
 INVENTORY = ROOT / "scripts" / "public-files.json"
 
+PRIVATE_NAME = re.compile(
+    r"\.env(?:\..*)?|\.envrc|\.npmrc|\.netrc|private|secrets|"
+    r".*\.(?:key|pem|p12|pfx|jks|keystore)|(?:credentials|service-account).*\.json",
+    re.I,
+)
+CLIENT_SECRET = re.compile(
+    r"\b(?:VITE_|NEXT_PUBLIC_|REACT_APP_)[A-Z0-9_]*(?:SECRET|API_?KEY|PRIVATE_KEY|DATABASE_URL|PASSWORD|TOKEN)\b"
+    r"|-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----"
+    r"|(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://[^\s/]+:[^\s/]+@"
+    r"""|\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|password)["']?\s*[:=]\s*["'][^"'\s]{8,}["']""",
+    re.I,
+)
+
+
+def frontend_paths(folder):
+    yield folder
+    for base, dirs, files in os.walk(folder):
+        dirs[:] = [name for name in dirs if name != "node_modules"]
+        for name in dirs + files:
+            yield Path(base) / name
+
+
+def check_frontend(folder):
+    for path in frontend_paths(folder):
+        relative = path.relative_to(folder)
+        if path.is_symlink() or (PRIVATE_NAME.fullmatch(path.name)
+                and not (folder.name == "web-react" and relative.as_posix() == ".env.example")):
+            raise SystemExit(f"Private file or link in frontend: {relative}")
+        if path.suffix.lower() in {".js", ".jsx", ".ts", ".tsx", ".mjs", ".html",
+                                  ".json", ".css", ".map", ".example"} and path.is_file():
+            if CLIENT_SECRET.search(path.read_text(encoding="utf-8", errors="replace")):
+                raise SystemExit(f"Possible credential in frontend: {relative}")
+
+
 def public_files():
-    return {p.relative_to(WEB).as_posix(): p for p in WEB.rglob("*")
-            if p.is_file() and not p.name.startswith(".")}
+    check_frontend(WEB)
+    return {p.relative_to(WEB).as_posix(): p for p in frontend_paths(WEB)
+            if p.is_file() and not any(part.startswith(".") or part == "node_modules"
+                                       for part in p.relative_to(WEB).parts)}
 
 def digest(path):
     result = sha256()

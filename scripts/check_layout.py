@@ -1,9 +1,12 @@
-"""Run with Python 3 from a Git checkout. Checks paths, not credentials in code."""
+"""Run with Python 3 from a Git checkout. Checks paths and common frontend credential patterns."""
 from pathlib import Path
 import subprocess, sys
 root = Path(__file__).resolve().parents[1]
 def git(*args):
     return subprocess.run(['git', *args],cwd=root,capture_output=True,text=True)
+from integrity import check_frontend
+for frontend in ("web", "web-react"):
+    check_frontend(root / "apps" / frontend)
 if not (root/'.git').exists():
     sys.exit('Initialize Git in the TrustLayer root first.')
 blocked = ['apps/api/.env','apps/web-react/.env.local','secrets/key.pem','uploads/input.jpg',

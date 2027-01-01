@@ -3565,3 +3565,31 @@ header .language select{cursor:pointer;background:transparent;color:#1748a2}
 #historyWindow #logs .historyVerdict{font-size:11px;border-color:color-mix(in srgb,currentColor 20%,white);padding:2px 7px}
 #historyWindow #logs>div>span:nth-child(5){justify-self:start;background:#eff3f6;padding:3px 8px;border-radius:18px;font-size:11px}
 #historyWindow .reportScroll{overflow-x:auto}
+
+/* Keep a stable reading area while scores load. */
+#scanStrip strong:empty {
+  display:block; width:70%; height:1em; border-radius:5px;
+  background:linear-gradient(95deg,#dce5f1 25%,#f5f8fc 48%,#dce5f1 72%);
+  background-size:200% 100%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #scanStrip strong:empty { animation:scanLoading 1.8s linear infinite; }
+  @keyframes scanLoading { to { background-position:-200% 0; } }
+}
+#historyWindow :focus-visible { outline:2px solid #215cbc; outline-offset:2px; }
+#historyWindow #historyStatus { overflow-wrap:anywhere; line-height:1.5; }
+@media(max-width:800px) {
+  #historyWindow .tlHead { display:none; }
+  #historyWindow #logs>div {
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    gap:8px; min-width:0; padding:12px; margin-block:8px;
+    border:1px solid #dde5ef; border-radius:12px; font-size:13px;
+  }
+  #historyWindow #logs>div>:first-child { grid-column:1/-1; min-width:0; }
+  #historyWindow #logs>div>:first-child button { overflow-wrap:anywhere; white-space:normal; }
+  #historyWindow #logs .tlActions { grid-column:1/-1; justify-content:flex-end; gap:8px; }
+  #historyWindow #logs .tlActions button { width:44px; height:44px; flex-basis:44px; }
+  #historyWindow .filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #historyWindow .filters :is(input,select,label) { width:100%; min-width:0; box-sizing:border-box; }
+  #historyWindow #search { grid-column:1/-1; }
+}

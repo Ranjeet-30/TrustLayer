@@ -1,3 +1,10 @@
+function fileSizeError(file) {
+  const pdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  const mb = pdf ? 25 : file.type.startsWith("image/") ? 30 : 100;
+  if (!file.size) return "Choose a nonempty file.";
+  return file.size > mb * 1_000_000 ? "Choose a file up to " + mb + " MB." : "";
+}
+
 // Early rejection only. Decoders still need to parse and validate the content.
 async function validateHeader(file, type = file.type) {
   const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());

@@ -18,16 +18,41 @@ let pdfTask,
   report,
   busy = false,
   entries = [];
-try {
-  entries = JSON.parse(sessionStorage.trustHistory || "[]");
-} catch {}
-function persist() {
-  updateBadge();
-  try {
-    sessionStorage.trustHistory = JSON.stringify(entries);
-  } catch {}
+const savedScans = createHistoryStore(() => localStorage);
+const researchArchive = !!document.querySelector('meta[name="tl-archive"]');
+function syncScans() {
+  const full = new Map(entries.filter(r=>!r.stored).map(r=>[r.scanId,r]));
+  entries = savedScans.read().map(r=>full.get(r.scanId) || r);
 }
+syncScans();
+function rememberScan(row) {
+  savedScans.add(row);
+  entries.unshift(row);
+  syncScans();
+  updateBadge();
+  if (modal.open) loadHistory();
+}
+// A background provider update may finish after the local report is shown.
+function persist() {
+  const live = new Map(entries.filter(r=>!r.stored && r.scanId).map(r=>[r.scanId,r]));
+  savedScans.refresh(live);
+  syncScans();
+  updateBadge();
+  if (modal.open) loadHistory();
+}
+function stopDisplayingDeletedScan() {
+  if (report?.scanId && !entries.some(r=>r.scanId===report.scanId)) view();
+}
+window.addEventListener("storage", e=>{
+  if (e.key !== null && e.key !== savedScans.key) return;
+  syncScans();
+  updateBadge();
+  stopDisplayingDeletedScan();
+  if (modal.open) loadHistory();
+});
 function stop() {
+  $("truthPanel").hidden=true;
+  $("truthPanel").replaceChildren();
   resetMaps();
   active++;
   drawId++;

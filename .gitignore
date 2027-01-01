@@ -58,3 +58,9 @@ service-account*.json
 
 # Research-only data derivatives and fitted weights
 packages/detector/models/pilot/
+
+# Local credentials
+.npmrc
+.netrc
+*.jks
+*.keystore

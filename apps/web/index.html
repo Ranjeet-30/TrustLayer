@@ -3,9 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Inspect images and sampled video frames for AI signals and review PDF totals, annotations and metadata. Research estimates require verification." />
+    <meta property="og:title" content="TrustLayer — Media and PDF detection" />
+    <meta property="og:description" content="Review image and video scores or check a PDF for inconsistencies." />
+    <meta property="og:type" content="website" />
     <title>TrustLayer — Media and PDF detection</title>
     <link rel="icon" href="assets/images/icon.svg" />
-    <link rel="stylesheet" href="assets/styles/style.css?v=37" />
+    <link rel="stylesheet" href="assets/styles/style.css?v=38" />
   </head>
   <body>
     <svg aria-hidden="true" style="display: none">
@@ -121,7 +125,7 @@
             ><a class="outline" href="#deepfake">Review a video</a>
           </div>
           <div class="privacy">
-            <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Original files stay on this device
+            <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Original uploads to TruthScan require confirmation
           </div>
         </div>
         <div class="case">
@@ -282,6 +286,12 @@
                   ></small
                 >
               </div>
+              <details hidden id="videoOptions" style="font-size:13px;margin-bottom:10px">
+                <summary style="cursor:pointer">Video settings</summary>
+                <select id="reviewMode" aria-label="Video analysis mode"><option value="generic">AI video detection</option><option value="faceswap">Face swap detection</option></select>
+                <label style="display:block"><input type="checkbox" id="frameFallback"> If video credits run out, check one frame with TruthScan using image credits. This checks only that frame.</label>
+                <label id="fastLabel" hidden><input type="checkbox" id="fastVideo"> Fast video · reduced resolution, no audio</label>
+              </details>
               <div id="drop">
                 <svg class="cloud" viewBox="0 0 40 40">
                   <path
@@ -289,7 +299,7 @@
                   />
                 </svg>
                 <strong id="prompt">Drop an image here</strong>
-                <small id="formats">JPG, PNG or WebP · Up to 100 MB</small>
+                <small id="formats">JPG, PNG or WebP · Up to 30 MB</small>
                 <button class="primary" id="choose">Choose image</button>
                 <input
                   type="file"
@@ -298,14 +308,17 @@
                   accept="image/png,image/jpeg,image/webp"
                 />
               </div>
+              <p id="providerNotice" hidden>With online checks enabled, Start Analysis can send the file, metadata and audio to TruthScan. Fast video uses a smaller silent copy. Credits and provider retention may apply.</p>
+              <div id="autoStart" hidden style="text-align:center;margin-top:12px">
+                <button type="button" class="primary" id="runAnalysis">Start Analysis</button>
+              </div>
               <div id="pdfCases" hidden>
                 <small>Try a fictional document</small>
                 <div id="pdfThumbs"></div>
               </div>
               <small id="inputNote" role="status"></small>
               <div class="privacy">
-                <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Files stay
-                on your device <button id="privacy">Learn more</button>
+                <svg viewBox="0 0 24 24"><use href="#i-lock" /></svg>Analysis sends scan data to the server. This browser saves 10 summaries including filenames. Clear history on shared devices. <button id="privacy">Learn more</button>
               </div>
             </div>
           </div>
@@ -347,7 +360,7 @@
               <svg viewBox="0 0 24 24"><use href="#i-scan" /></svg>Scan report
             </div>
             <h2 id="name"></h2>
-            <p id="status" role="status"></p>
+            <p id="status" aria-live="polite" role="status"></p>
             <div id="meter" hidden><i></i></div>
             <div id="storedDetail" hidden></div><div id="documentReport" hidden></div>
             <div id="result" hidden>
@@ -365,6 +378,7 @@
                 can be wrong. <a href="#guide">Read the guide</a></small
               >
             </div>
+            <section id="truthPanel" hidden style="margin:14px 0;padding:16px;background:#f2f7ff;border:1px solid #ccdef8;border-radius:14px;overflow-wrap:anywhere"></section>
             <div class="actions">
               <button class="primary" id="print" hidden>Download PDF</button
               ><button class="outline" id="reset">Cancel</button>
@@ -447,10 +461,11 @@
           <option value="">All Types</option><option>Image</option><option>Video</option><option>PDF</option>
         </select></label>
         <label>Result<select id="historyResult" aria-label="Result">
-          <option value="">All Results</option><option>Inconclusive</option><option>Synthetic</option><option>Likely photographic</option><option>Likely synthetic</option><option>Real</option><option>Arithmetic mismatch</option><option>No issues detected</option><option>Review needed</option></select></label>
+          <option value="">All Results</option><option>Inconclusive</option><option>Synthetic</option><option>Likely photographic</option><option>Likely synthetic</option><option>Real</option><option>Arithmetic mismatch</option><option>No issues detected</option><option>Review needed</option><option>Genuine</option><option>Tampered</option><option>AI Edited</option><option>Digitally Edited</option><option>Face swap likely</option><option>No face swap detected</option><option>No AI detected</option></select></label>
         <label>Date From <input id="historyDate" type="date"></label><label>Date To <input id="historyEnd" type="date"></label>
-        <button id="resetFilters" title="Reset filters">Reset</button>
-        <button id="clear" class="outline">Delete All</button>
+        <button id="recentScans">Last 30 days</button>
+        <button id="resetFilters" title="Reset filters">All saved scans</button>
+        <button id="clear" class="outline">Clear history</button>
       </div>
       <small id="matchCount"></small>
 
@@ -494,18 +509,21 @@
     </dialog>
     <dialog id="account" aria-labelledby="accountTitle">
       <div class="row">
-        <h2 id="accountTitle">Local session</h2>
+        <h2 id="accountTitle">Browser history</h2>
         <button aria-label="Close" data-dismiss>×</button>
       </div>
       <p>
-        No sign-in is required. Tab history stays in this tab. In API mode,
-        configured PostgreSQL history is associated with this browser cookie.
+        This browser remembers the last 10 scan summaries, including filenames and scores.
+        Anyone using this browser profile can see them. Use Clear history on a shared device.
+        Original uploads and thumbnails are excluded from saved history.
       </p>
       <button id="myReports" class="primary">Open scan history</button>
     </dialog>
     <script src="src/ui/dom.js"></script>
     <script src="src/ui/maps.js"></script>
+    <script src="src/history-store.js"></script>
     <script src="src/state.js"></script>
+    <script src="src/media/truthscan.js"></script>
     <script src="src/media/api.js"></script>
     <script src="src/media/preprocess.js"></script>
     <script src="src/ui/results.js"></script>

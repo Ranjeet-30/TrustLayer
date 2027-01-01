@@ -9,6 +9,33 @@ function generationOnly(r){
   return Number.isFinite(r.detectra) && !!r.generation_label && !r.frames?.length && r.kind!=="video" && r.kind!=="pdf";
 }
 function verdict(r) {
+  const t=r.truthscan;
+  if(!t)return localVerdict(r);
+  if(t.kind==="pdf"){
+    const label=String(t.label).trim().toLowerCase();
+    if(label==="genuine"||label==="no tampering detected")return "Genuine";
+    return label==="tampered"?"Tampered":"Review needed";
+  }
+  if(t.kind==="image"){
+    const labels={"real":"Real","ai generated":"Synthetic","synthetic":"Synthetic","digitally edited":"Digitally Edited","ai edited":"AI Edited"};
+    return Object.prototype.hasOwnProperty.call(labels,t.label.toLowerCase())?labels[t.label.toLowerCase()]:"Inconclusive";
+  }
+  if(t.mode==="faceswap")return t.score>=50?"Face swap likely":"No face swap detected";
+  return t.score>=50?"Synthetic":"No AI detected";
+}
+function primaryScore(r){
+  return r.kind==="pdf"?null:r.truthscan?.score??(generationOnly(r)?r.detectra:Math.max(...r.scores));
+}
+function comparison(r){
+  const local=localVerdict(r),primary=verdict(r),t=r.truthscan;
+  const note="Local check · "+local+". ";
+  if(t.kind==="pdf")return note+"Local structure and arithmetic checks are separate from the provider verdict.";
+  if(t.mode==="faceswap"||primary.includes("Edited")||r.base_scores)return note+"These checks address different types of manipulation.";
+  if([primary,local].includes("Inconclusive"))return note+"At least one check was inconclusive.";
+  const synthetic=s=>["Synthetic","Likely synthetic"].includes(s);
+  return note+(synthetic(local)===synthetic(primary)?"Both checks point in the same direction.":"The checks disagree. Verify the original source.");
+}
+function localVerdict(r) {
   if(generationOnly(r))return r.generation_label;
   if (r.kind === "pdf" && (r.discrepancies || (Array.isArray(r.pages) && r.pages.some(p=>p.math && !p.math.matches)))) return "Arithmetic mismatch";
   if (r.kind === "pdf") return r.count ? "Review needed" : "No issues detected";
@@ -32,6 +59,7 @@ function showStored(r) {
   view("scan");
   processing(false);
   report=r;
+  truthPanel(r);
   $("name").textContent=r.name;
   $("reset").textContent="New scan";
   $("print").hidden=false;
@@ -53,7 +81,7 @@ function showStored(r) {
     line(box,"p",r.pages + " pages · " + r.count + " review notes");
     if (r.checked != null) line(box,"p",r.checked + " totals checked · " + r.discrepancies + " mismatches");
   } else {
-    line(box,"p",r.samples + " sample(s) · Combined AI " + r.ai.toFixed(1) + "%");
+    line(box,"p",r.samples + " sample(s) · Local combined AI " + r.ai.toFixed(1) + "%");
     if(Number.isFinite(r.detectra))line(box,"p","Detectra generation score · "+r.detectra.toFixed(1)+"%");
     line(box,"p",labels.map((l,i)=>l+" "+r.scores[i].toFixed(1)+"%").join(" · "));
   }
@@ -80,7 +108,7 @@ function refreshSelection() {
 }
 function historyList() {
 
-  $("clear").textContent = "Delete All";
+  $("clear").textContent = "Clear history";
   $("clear").hidden = !records.length;
   $("logs").replaceChildren();
   $("historyStatus").textContent=statusText;
@@ -133,8 +161,8 @@ function historyList() {
     const tag = line(row,"b",verdict(r));
     tag.className="historyVerdict";
     tag.dataset.tone=tlTone(scoreBand(r));
-    line(row,"span",r.kind==="pdf"?"—":(generationOnly(r)?r.detectra:Math.max(...r.scores)).toFixed(1)+"%");
-    line(row,"span",r.kind==="pdf"?verdict(r):verdict(r)==="Inconclusive"?"—":generationOnly(r)?"Detectra v3":"ONNX model");
+    line(row,"span",r.kind==="pdf"?"—":primaryScore(r).toFixed(1)+"%");
+    line(row,"span",r.truthscan?"Hybrid":r.frameReview?"Local + frame":r.kind==="pdf"?"Local checks":generationOnly(r)?"Detectra v3":"Local model");
     const actions=line(row,"div","");
     actions.className="tlActions";
 
@@ -145,11 +173,14 @@ function historyList() {
     $("logs").append(row);
   });
   drawHistoryStats(visible);
-  $("matchCount").textContent = $("logs").children.length + " of " + records.length + " scans · Select two full reports to compare";
+  const comparable = visible.filter(r=>!r.stored).length >= 2;
+  $("matchCount").textContent = visible.length + " of " + records.length + " scans" +
+    (comparable ? " · Select two full reports to compare" : "");
+  $("compare").hidden = !comparable;
   if (!$("logs").children.length)
     $("logs").textContent = records.length
       ? "No matching reports."
-      : "No completed scans in this tab yet.";
+      : "No saved scans yet. Analyze an image, video or PDF to get started.";
   refreshSelection();
 }
 $("compare").onclick = () => {
@@ -158,7 +189,7 @@ $("compare").onclick = () => {
   const pdf = pair[0].kind === "pdf";
   for (const [i, key] of (pdf
     ? ["Report", "Pages", "Review notes", "Totals checked", "Mismatches"]
-    : ["Report", "AI score", ...labels]
+    : ["Report", "Model score", ...labels]
   ).entries()) {
     const tr = table.insertRow();
     tr.insertCell().textContent = key;
@@ -173,95 +204,78 @@ $("compare").onclick = () => {
           ][i]
         : i === 0
           ? r.name
-          : (i === 1 ? (generationOnly(r)?r.detectra:r.ai) : r.scores[i - 2]).toFixed(1) + "%";
+          : (i === 1 ? primaryScore(r) : r.scores[i - 2]).toFixed(1) + "%";
   }
   $("comparison").replaceChildren(table);
   table.scrollIntoView({ block: "nearest" });
 };
-$("search").oninput = historyList;
+
 $("clear").onclick=()=>removeHistory(null);
 let deletingHistory=false;
 async function removeHistory(r){
   if(deletingHistory || !confirm(r ? "Permanently delete "+r.name+"?" :
-    "Permanently delete ALL reports for this browser, including PostgreSQL records outside these filters? Other tabs may retain local copies.")) return;
+    "Clear all saved scan summaries in this browser profile, including hidden results? Downloads and provider records are unaffected.")) return;
   deletingHistory=true;
   try{
-    if(r?.recordId || (!r && apiBase)){
-      const response=await fetch(apiBase+"/history"+(r?"/"+r.recordId:""),{
-        method:"DELETE",body:"{}",signal:AbortSignal.timeout(10000)
-      });
-      if(!response.ok) throw Error();
-      const result=await response.json();
-      if(!Number.isInteger(result.deleted) && (r || result.database!=="not configured" || records.some(x=>x.recordId))) throw Error();
-    }
-    entries=r?entries.filter(x=>x!==r && !(r.recordId && x.recordId===r.recordId)):[];
-    persist();
+    savedScans.remove(r?.scanId);
+    syncScans();
+    updateBadge();
+    stopDisplayingDeletedScan();
     await loadHistory();
-  }catch{
-    $("historyStatus").textContent="Deletion could not be confirmed. Check the server and reopen history.";
-  }finally{deletingHistory=false}
+    if (savedScans.temporary) $("historyStatus").textContent="Browser storage unavailable. Deletion could not be confirmed on disk.";
+  } finally {deletingHistory=false}
 }
 
-let historyRequest = 0;
-async function loadHistory() {
-  const request = ++historyRequest;
+function loadHistory() {
+  syncScans();
   records = [...entries];
-  statusText = "Loading saved summaries…";
-  historyList();
-  try {
-    const res = await fetch(apiBase + "/history", {signal:AbortSignal.timeout(6000)});
-    if (!res.ok) throw Error();
-    const data = await res.json();
-    if (request !== historyRequest) return;
-    statusText = data.database === "PostgreSQL" ?
-      "Last 10 full reports in this tab and up to 50 saved summaries for this browser." :
-      "Tab history only · PostgreSQL is unconfigured.";
-    const known = new Set(entries.map(r=>r.recordId));
-    for (const row of data.reports) {
-      const r = row.result;
-      if (known.has(row.id) || !r || (r.kind !== "pdf" && !Array.isArray(r.scores))) continue;
-      records.push({...r, name:r.filename||"Report #"+row.id, date:row.created_at, stored:true, recordId:row.id});
-    }
-    records.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
-  } catch {
-    if (request !== historyRequest) return;
-    statusText = "Saved summaries unavailable · Showing this tab.";
-  }
+  statusText = savedScans.temporary ? "Storage unavailable. New results may disappear on refresh." :
+    "Last 10 scan summaries on this browser profile. Anyone using this profile can see them. Download full reports before leaving.";
+  if (researchArchive) statusText += " Separate research archiving is enabled. Clearing browser history does not delete that archive.";
   historyList();
 }
 const filters = ["search","historyType","historyResult","historyDate","historyEnd"];
-for (const key of filters) $(key).oninput = historyList;
+let searchTimer;
+for (const key of filters) $(key).oninput = () => {
+  clearTimeout(searchTimer);
+  if (key === "search") searchTimer = setTimeout(historyList, 180);
+  else historyList();
+};
 $("resetFilters").onclick = () => {
   for (const key of filters) $(key).value = "";
   historyList();
 };
-$("historyBtn").onclick = () => {
-  for (const key of filters) $(key).value = "";
+$("recentScans").onclick = () => {
   const start = new Date();
   start.setDate(start.getDate()-29);
   $("historyDate").value = localDay(start);
   $("historyEnd").value = localDay(new Date());
+  historyList();
+};
+$("historyBtn").onclick = () => {
+  for (const key of filters) $(key).value = "";
   modal.showModal();
   loadHistory();
 };
 $("close").onclick = () => modal.close();
 
-const tlPalette={"Likely photographic":"#16a34a","Likely synthetic":"#ef4444",Inconclusive:"#d3960b",Synthetic:"#ef4444",Real:"#22c55e","No issues detected":"#22c55e","Arithmetic mismatch":"#dc2626","Review needed":"#f59e0b"};
+const tlPalette={"No AI detected":"#16a34a","Genuine":"#16a34a","Tampered":"#dc2626","AI Edited":"#dc2626","Digitally Edited":"#dc2626","Face swap likely":"#dc2626","No face swap detected":"#16a34a","Likely photographic":"#16a34a","Likely synthetic":"#ef4444",Inconclusive:"#d3960b",Synthetic:"#ef4444",Real:"#22c55e","No issues detected":"#22c55e","Arithmetic mismatch":"#dc2626","Review needed":"#f59e0b"};
 function scoreBand(r){return verdict(r)}
-function tlTone(name){return ["Real","Likely photographic","No issues detected"].includes(name)?"green":["Review needed","Inconclusive"].includes(name)?"amber":"red"}
+function tlTone(name){return ["Genuine","No AI detected","No face swap detected","Real","Likely photographic","No issues detected"].includes(name)?"green":["Review needed","Inconclusive"].includes(name)?"amber":"red"}
 function drawHistoryStats(rows){
   const stats=$("tlStats"), legend=$("tlLegend"), pie=$("tlPie");
   stats.replaceChildren(); legend.replaceChildren(); pie.replaceChildren();
   const counts=new Map();
   for(const r of rows) counts.set(scoreBand(r),(counts.get(scoreBand(r))||0)+1);
-  const synthetic=(counts.get("Synthetic")||0)+(counts.get("Likely synthetic")||0);
+  const mediaRows=rows.filter(r=>r.kind!=="pdf").length;
+  const synthetic=["Synthetic","Likely synthetic","AI Edited","Face swap likely"].reduce((n,k)=>n+(counts.get(k)||0),0);
   const from=$("historyDate").value, to=$("historyEnd").value;
-  const range=from && to && Date.parse(to)-Date.parse(from)===29*86400000 && to===localDay(new Date())?"Last 30 days":"Selection";
+  const range=from || to ? "Filtered" : "Shown";
   $("chartTitle").textContent="Analysis distribution ("+range+")";
   tlMetric(stats,"Total analyses ("+range+")",rows.length);
-  tlMetric(stats,"Scans remaining","Unlimited");
-  const card=tlMetric(stats,"AI detection rate ("+range+")",rows.length?(100*synthetic/rows.length).toFixed(1)+"%":"—");
-  card.title="Synthetic image and video results divided by all displayed analyses, including PDFs.";
+  tlMetric(stats,"Hybrid reports",rows.filter(r=>r.truthscan).length);
+  const card=tlMetric(stats,"AI detection rate ("+range+")",mediaRows?(100*synthetic/mediaRows).toFixed(1)+"%":"—");
+  card.title="Synthetic image and video results divided by displayed images and videos.";
   let start=0;
   const stops=[];
   for(const [name,color] of Object.entries(tlPalette)){
