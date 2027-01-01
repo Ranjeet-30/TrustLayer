@@ -8,6 +8,10 @@ class HybridReview(unittest.TestCase):
         self.addCleanup(p.stop)
 
     def setUp(self):
+        # Unit tests must never use the real account counter.
+        quota = patch.object(t,"scan_budget")
+        quota.start()
+        self.addCleanup(quota.stop)
         self.use_patch(patch.object(t, "configured", return_value=True))
         self.use_patch(patch.object(t, "call", side_effect=AssertionError("Network disabled")))
         t.jobs.clear()

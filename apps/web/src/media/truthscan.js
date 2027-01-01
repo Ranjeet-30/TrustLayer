@@ -28,8 +28,8 @@ async function completeAnalysis(r,token,file,id,frameOnly=false){
   if(!file||!analysisFiles.has(file)||active!==token)return;
   const options=analysisFiles.get(file);
   const {mode,fast}=frameOnly?{mode:"generic",fast:false}:options;
-  if(frameOnly)file=options.still;
   analysisFiles.delete(file);
+  if(frameOnly)file=options.still;
   const url=apiBase+"/truthscan/"+id;
   async function request(endpoint,options){
     const res=await fetch(endpoint,{...options,signal:AbortSignal.timeout(options.method==="POST"?540000:45000)});
@@ -42,7 +42,7 @@ async function completeAnalysis(r,token,file,id,frameOnly=false){
   }
   try{
     processing(true);
-    statusLine.textContent="Analyzing…";
+    statusLine.textContent="TrustLayer checks finished. Checking with TruthScan…";
     const mime=file.type||(/\.pdf$/i.test(file.name)?"application/pdf":"");
     let data=await request(url+"?mode="+mode+"&fast="+fast,{method:"POST",headers:{"Content-Type":mime,"X-TruthScan-Consent":"original"},body:file});
     const start=Date.now();
@@ -56,7 +56,7 @@ async function completeAnalysis(r,token,file,id,frameOnly=false){
     if(data.status==="unavailable")throw Error(data.detail||"No video verdict returned.");
     if(frameOnly&&data.frameReview){
       r.frameReview=data.frameReview;
-      if(!data.saved)r.onlineNote="Frame result saved in this tab only.";
+      if(researchArchive && !data.saved)r.onlineNote="Research archive update unavailable.";
       return;
     }
     if(!data.truthscan)throw Error("TruthScan timed out. Check your account before resubmitting");
@@ -99,6 +99,6 @@ function truthPanel(r){
     line(details,"small","TruthScan supplies the final verdict. TrustLayer compares it with independent local checks.");
     for(const item of truthLines(r.truthscan))line(details,"p",item);
   }
-  if(r.onlineNote&&(r.truthscan||r.frameReview))line(box,"small",r.onlineNote);
-  else if(r.onlineNote&&!video&&r.kind!=="pdf")line(box,"small","Local analysis only");
+  if(r.onlineNote)line(box,"small",r.truthscan || r.frameReview ? r.onlineNote :
+    "TrustLayer results only. No full TruthScan verdict is available.");
 }
