@@ -5,6 +5,10 @@ from apps.api.app import truthscan as t
 
 class TestTruthScan(unittest.TestCase):
     def setUp(self):
+        # Unit tests must never use the real account counter.
+        quota = patch.object(t,"scan_budget")
+        quota.start()
+        self.addCleanup(quota.stop)
         env=patch.dict(os.environ,{"TRUTHSCAN_API_KEY":"example"})
         env.start()
         self.addCleanup(env.stop)

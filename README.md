@@ -59,3 +59,14 @@ The path is visible in browser developer tools. Keep database credentials, signi
 User authentication and independent hosting are future work. The current research results do not establish production accuracy.
 
 **Academic use only.** A score or a document inconsistency cannot prove fraud or verify authenticity.
+
+## Shared TruthScan allowance
+
+TrustLayer computes its own results first. Online review is optional. All visitors and file types share one non-renewing attempt counter in PostgreSQL. The default is seven additional submission attempts from installation, based on an estimate of 18 previous uses out of 25. This is a local safety limit, not a provider balance or a guarantee of free usage. Media types can carry different costs.
+
+- Use the same persistent DATABASE_URL for every backend and deployment. An empty database starts a new counter. Keep this table when migrating. The counter does not enable report archiving.
+- Set TL_TRUTHSCAN_ATTEMPT_CAP in the backend environment to change the cumulative ceiling since installation. Set it to 0 for TrustLayer-only checks. Restart the backend after changing it.
+- Upload attempts reserve a slot before submission, including a failed submission. Polling an existing job does not use another slot. A confirmed provider quota rejection stops online submissions early. A rate limit alone does not mark the account exhausted.
+- If the database is unavailable, new online checks are skipped. Browser history and clearing cookies do not change the counter. External use of the same account is not tracked by this database.
+- To inspect usage in the private database, run SELECT attempts, stopped FROM trustscan_budget WHERE singleton = 1. The stopped flag records an early quota stop. When attempts reaches the ceiling, new submissions stop even if stopped is zero.
+- The local image and video models and PDF checks still require the existing working backend and its model files. This update does not deploy or bundle them.

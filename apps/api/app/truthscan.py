@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from .db.session import archive
 
 from .limits import ProviderGuard
+from . import scan_budget
 
 provider_guard = ProviderGuard()
 
@@ -34,6 +35,9 @@ def configured():
 
 def offer(owner, result, duration_ms=0):
     if not configured():
+        return
+    if not scan_budget.available():
+        result["review_note"] = scan_budget.NOTE
         return
     frame_only = False
     if result["kind"] == "video":
@@ -73,7 +77,34 @@ def call(url, body=None, headers=None, method=None):
             return {} if method=="PUT" else json.loads(res.read(1_000_000))
     
     
-    return provider_guard.run(send)
+    try:
+        response = provider_guard.run(send)
+    except HTTPError as exc:
+        if method == "PUT" or exc.code not in (400, 402, 403, 429):
+            raise
+        import io
+        body = exc.read(8192)
+        exc.close()
+        if exc.code == 402 or exhausted(body):
+            scan_budget.stop()
+            raise HTTPException(503, scan_budget.NOTE) from None
+        # Preserve the existing error mapping for permission and rate errors.
+        raise HTTPError(url, exc.code, exc.reason, exc.headers, io.BytesIO(body)) from None
+    if isinstance(response, dict) and method != "PUT":
+        message = " ".join(str(response.get(k, "")) for k in ("error","message","detail","code"))
+        if exhausted(message.encode()):
+            scan_budget.stop()
+            raise HTTPException(503, scan_budget.NOTE)
+    return response
+
+
+def exhausted(body):
+    message = body.lower().replace(b"_", b" ").replace(b"-", b" ")
+    return any(term in message for term in (
+        b"insufficient credit", b"not enough credit", b"out of credits", b"no credits",
+        b"credits exhausted", b"credit limit exceeded", b"insufficient balance",
+        b"quota exhausted", b"scan limit reached", b"free scans exhausted",
+    ))
 
 
 def base(kind):
@@ -375,6 +406,8 @@ def process(owner,token,raw=None,mime="",mode="generic",fast=False):
                 raw=compact_video(raw,mime)
                 mime="video/mp4"
                 job["compression"]=f"Fast copy · {original/1e6:.1f} MB to {len(raw)/1e6:.1f} MB · no audio. Re-encoding can affect detection."
+            if not scan_budget.reserve():
+                raise HTTPException(503, scan_budget.NOTE)
             job.update(remote=submit(kind,mime,raw,mode),mode=mode)
             if not job["remote"]:
                 raise ValueError
